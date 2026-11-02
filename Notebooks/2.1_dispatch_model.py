@@ -322,43 +322,67 @@ class DispatchModel:
         m.tes_initial_soc = pe.Param(
             initialize=float(csp_params["tes_initial_soc_mwht"])
         )
-
+        
         # BESS parameters
 
-        # BESS maximum power (MW) and capacity (MWh) based on scenario configuration
+        # Nominal energy capacity from scenario configuration (MWh)
 
-        m.bess_power_max = pe.Param(
-            initialize=float(bess["power_mw"])
-        )
-
-        # BESS capacity (MWh) based on scenario configuration
+        capacity_mwh = float(bess["capacity_mwh"])
 
         m.bess_capacity = pe.Param(
-            initialize=float(bess["capacity_mwh"])
+            initialize=capacity_mwh
         )
 
-        # BESS charging and discharging efficiencies based on scenario configuration
+        # Maximum charge/discharge C-rate from excel
+
+        c_rate = float(
+            bess.get(
+                "c_rate",
+                c["max_BESS_charging_discharging_power"]
+            )
+        )
+
+        m.bess_c_rate = pe.Param(
+            initialize=c_rate
+        )
+
+        # Maximum rated charging and discharging power (MW)
+        m.bess_power_max = pe.Param(
+            initialize=capacity_mwh * c_rate
+        )
+
+        # SoC operating limits (fractions of nominal capacity)
+        m.bess_soc_min_fraction = pe.Param(
+            initialize=float(c["min_BESS_SoC"])
+        )
+
+        m.bess_soc_max_fraction = pe.Param(
+            initialize=float(c["max_BESS_SoC"])
+        )
+
+        # Round-trip efficiency
+        m.bess_rt_efficiency = pe.Param(
+            initialize=float(c["BESS_rt_efficiency"])
+        )
+
+        # Assuming symmetric charging and discharging efficiencies
+        eta = np.sqrt(pe.value(m.bess_rt_efficiency))
 
         m.bess_eta_charge = pe.Param(
-            initialize=float(bess["charge_efficiency"])
+            initialize=float(eta)
         )
 
         m.bess_eta_discharge = pe.Param(
-            initialize=float(bess["discharge_efficiency"])
+            initialize=float(eta)
         )
 
-        # Initial BESS state of charge (MWh) based on scenario configuration
+        # Initial SoC (MWh)
+        m.bess_initial_soc_fraction = pe.Param(
+            initialize=float(c["BESS_initial_SoC"])
+        )
 
         m.bess_initial_soc = pe.Param(
-            initialize=float(bess["initial_soc_mwh"])
-        )
-
-        # Electric heater parameters
-
-        # Electric heater maximum power (MW) and efficiency based on scenario configuration
-
-        m.heater_power_max = pe.Param(
-            initialize=float(heater["power_mwe"])
+            initialize=capacity_mwh * pe.value(m.bess_initial_soc_fraction)
         )
 
         # Electric heater efficiency based on scenario configuration
@@ -520,11 +544,24 @@ class DispatchModel:
             within=pe.Binary
         )
 
-        m.firm_window_start = pe.Var(
-            pe.RangeSet(0, self.number_of_hours - 3),
+        m.firm_start = pe.Var(
+            m.T,
             within=pe.Binary
         )
 
+        m.firm_reference_power = pe.Var(
+            m.T,
+            within=pe.NonNegativeReals,
+            bounds=(0, pe.value(m.grid_max))
+        )
+
+        # Grid power eligible for firm-power bonus (MW)
+
+        m.firm_bonus_power = pe.Var(
+            m.T,
+            within=pe.NonNegativeReals,
+            bounds=(0, pe.value(m.grid_max))
+        )
 
 
     def define_model(self):
@@ -537,7 +574,7 @@ class DispatchModel:
 
             return sum(
                 (model.grid_export[t] * model.tariff_factor[t] * model.dt)
-                + (model.firm_bonus *  model.is_firm_power_hour[t] * model.grid_export[t] * model.dt)
+                + (model.firm_bonus *  model.firm_bonus_power[t] * model.dt)
                 for t in model.T
             )
 
@@ -562,7 +599,7 @@ class DispatchModel:
                     == model.pv_available[t]
             )
         
-        self.model.demand_elec_constraint = pe.Constraint(m.T, rule=PV_export)
+        m.demand_elec_constraint = pe.Constraint(m.T, rule=PV_export)
 
         ## CSP ##
 
@@ -576,7 +613,7 @@ class DispatchModel:
                     == model.receiver_thermal_estimate[t]
             )
 
-        self.model.receiver_balance_constraint = pe.Constraint(m.T, rule=receiver_balance)
+        m.receiver_balance_constraint = pe.Constraint(m.T, rule=receiver_balance)
 
         # CSP export contraint
 
@@ -587,7 +624,7 @@ class DispatchModel:
                     * model.csp_cycle_efficiency_gross
             )
         
-        self.model.csp_export_constraint = pe.Constraint(m.T, rule=CSP_export)
+        m.csp_export_constraint = pe.Constraint(m.T, rule=CSP_export)
 
         ## Energy balance at grid level
 
@@ -599,40 +636,224 @@ class DispatchModel:
                     + model.bess_discharge[t]
             )
 
-        self.model.grid_balance_constraint = pe.Constraint(m.T, rule=grid_balance)
+        m.grid_balance_constraint = pe.Constraint(m.T, rule=grid_balance)
 
-        ## identifyig firm power hours based on consecutive hours of grid export using Big-M method
+        # identifying start of firm power periods based on consecutive hours of firm power
 
-        # identifying if it is a firm power hour based on consecutive hours of grid export
+        # we want to identify the start by looking if it is a firm power hour and the previous hour was not a firm power hour. For the first hour, we only check if it is a firm power hour.  
+        
+        def firm_power_start_rule(model, t):
 
-        def firm_power_hour(model, t):
+            if t == 0:
+                return model.firm_start[t] == model.is_firm_power_hour[t] # if is the first hour, firm_start is equal to is_firm_power_hour
+
             return (
-                model.is_firm_power_hour[t]
-                <= model.firm_window_start[t]
+                model.firm_start[t]
+                >= model.is_firm_power_hour[t]
+                - model.is_firm_power_hour[t-1]
+            ) # to start the hour before has to be not firm power hour and the current hour has to be firm power hour    
+
+        m.firm_power_start_constraint = pe.Constraint(m.T, rule=firm_power_start_rule)
+
+        # ensuring that the firm power start is active only at the beginning of a firm power period and not in the middle of it
+
+        def firm_power_start_limit_1_rule(model, t):
+
+            if t == 0:
+                return pe.Constraint.Skip # no need to limit the first hour
+
+            return (
+                model.firm_start[t]
+                <= model.is_firm_power_hour[t] 
+            ) # if is_firm_power_hour is 0, firm_start has to be 0. If is_firm_power_hour is 1, firm_start can be 0 or 1
+        m.firm_power_start_limit_constraint = pe.Constraint(m.T, rule=firm_power_start_limit_1_rule)
+
+        def firm_power_start_limit_2_rule(model, t):
+
+            if t == 0:
+                return pe.Constraint.Skip # no need to limit the first hour
+
+            return (
+                model.firm_start[t]
+                <= 1 - model.is_firm_power_hour[t-1]
+            ) # if the previous hour was firm, it means it is not the first firm hour and then it goes to zero
+
+        m.firm_power_start_limit_2_constraint = pe.Constraint(m.T, rule=firm_power_start_limit_2_rule)
+
+        # when firm power start is active, we want to ensure that the following hours are also firm power hours for at least the minimum consecutive hours defined in the constraints. This is done by summing the is_firm_power_hour variables for the next firm_min_hours and ensuring that it is greater than or equal to firm_min_hours times firm_start.
+        
+        def firm_power_rule(model, t):
+
+            L = int(pe.value(model.firm_min_hours))
+
+            # Prevent new firm-power periods from starting if fewer than L hours remain in the simulation
+            if t + L > self.number_of_hours:
+                return model.firm_start[t] == 0
+
+            # Minimum duration of a firm-power period
+
+            return (
+                sum(
+                    model.is_firm_power_hour[t + i]
+                    for i in range(L)
+                )
+                >= L * model.firm_start[t]
             )
 
-        # identifying windows of consecutive hours of firm power
+        m.firm_power_constraint = pe.Constraint( m.T,rule=firm_power_rule)
 
-        def firm_power_window(model, t):
-            
-            return (
-                model.firm_window_start[t]
-                <= model.is_firm_power_hour[t]
-            )
+        # creating reference power that is equal to the power of the first firm hour (firm start = 1), if it is not the first hour than is limited only by the max power
 
-        self.model.firm_power_window_constraint = pe.Constraint( pe.RangeSet(0, self.number_of_hours - 3), rule=firm_power_window)
-
-        def firm_power_upper(model, t):
+        def firm_reference_upper(model, t):
 
             M = pe.value(model.grid_max)
 
             return (
+                model.firm_reference_power[t] - model.grid_export[t]
+                <= M * (1 - model.firm_start[t])
+            )
 
-                model.grid_export[t + 1]
-                - model.grid_export[t]
+        m.firm_reference_upper_constraint = pe.Constraint(m.T, rule=firm_reference_upper)
 
-                <= model.firm_tolerance * model.grid_export[t] + M * (1 - model.firm_window_start[t])
+        # if it is still in the same range of firm power than the reference has to stay constant
 
-        )
+        def firm_reference_lower(model, t):
+            
+            M = pe.value(model.grid_max)
 
-        self.model.firm_power_upper_constraint = pe.Constraint( pe.RangeSet(0, self.number_of_hours - 3), rule=firm_power_upper)
+            return (
+                model.firm_reference_power[t] - model.grid_export[t]
+                >= -M * (1 - model.firm_start[t])
+            )
+
+        m.firm_reference_lower_constraint = pe.Constraint(m.T, rule=firm_reference_lower)   
+
+        def firm_reference_continuity_upper(model, t):
+
+            if t == 0:
+                return pe.Constraint.Skip
+
+            M = pe.value(model.grid_max)
+
+            return (
+                model.firm_reference_power[t]
+                - model.firm_reference_power[t - 1]
+                <= M * (
+                    1
+                    - model.is_firm_power_hour[t]
+                    + model.firm_start[t]
+                )
+            )
+
+        m.firm_reference_continuity_upper = pe.Constraint(m.T,rule=firm_reference_continuity_upper)
+
+        def firm_reference_continuity_lower(model, t):
+            
+            if t == 0:
+                return pe.Constraint.Skip
+
+            M = pe.value(model.grid_max)
+
+            return (
+                model.firm_reference_power[t]
+                - model.firm_reference_power[t - 1]
+                >= -M * (
+                    1
+                    - model.is_firm_power_hour[t]
+                    + model.firm_start[t]
+                )
+            )
+
+        m.firm_reference_continuity_lower = pe.Constraint(m.T,rule=firm_reference_continuity_lower)
+
+        # to be firm it has to stay in the range of +/- 5 % of the reference power
+
+        def firm_tolerance_upper_rule(model, t):
+
+            M = pe.value(model.grid_max)
+
+            return (
+                model.grid_export[t]
+                <= (1 + model.firm_tolerance)
+                * model.firm_reference_power[t]
+                + M * (1 - model.is_firm_power_hour[t])
+            )
+
+        m.firm_tolerance_upper_constraint = pe.Constraint(m.T, rule=firm_tolerance_upper_rule)
+
+        def firm_tolerance_lower_rule(model, t):
+
+            M = pe.value(model.grid_max)
+
+            return (
+                model.grid_export[t]
+                >= (1 - model.firm_tolerance)
+                * model.firm_reference_power[t]
+                - M * (1 - model.is_firm_power_hour[t])
+            )
+
+        m.firm_tolerance_lower_constraint = pe.Constraint( m.T, rule=firm_tolerance_lower_rule)
+
+        # setting firm power at the power at that hour if it is a firm power hour, otherwise it is zero
+
+        def firm_bonus_power_limit_1(model, t):
+
+            return (
+                model.firm_bonus_power[t]
+                <= model.grid_export[t]
+            )
+
+        m.firm_bonus_power_limit_1 = pe.Constraint( m.T, rule=firm_bonus_power_limit_1)
+
+        def firm_bonus_power_limit_2(model, t):
+
+            return (
+                model.firm_bonus_power[t]
+                <= model.grid_max * model.is_firm_power_hour[t]
+            )
+
+        m.firm_bonus_power_limit_2 = pe.Constraint(m.T, rule=firm_bonus_power_limit_2)
+
+        def firm_bonus_power_limit_3(model, t):
+
+            return (
+                model.firm_bonus_power[t]
+                >= model.grid_export[t]
+                - model.grid_max * (1 - model.is_firm_power_hour[t])
+            )
+
+        m.firm_bonus_power_limit_3 = pe.Constraint( m.T, rule=firm_bonus_power_limit_3)
+
+        # so the idea is forcing to have the value at that time forcing to be >= and <= of that power, just if is a firm hour
+
+        # constraint of minimum evening production share
+
+        def min_evening_production(model):
+
+            return (
+                sum(
+                    model.grid_export[t] * model.is_evening[t] * model.dt
+                    for t in model.T
+                )
+                >=
+                model.evening_min_share * sum(
+                    model.grid_export[t] * model.dt
+                    for t in model.T
+                )
+            )
+
+        m.min_evening_production_constraint = pe.Constraint( rule=min_evening_production)
+
+        # storage constraints
+
+        # BESS min SoC
+
+        # BESS max SoC
+
+        # BESS charging 
+
+        # BESS discharging
+
+        def bess_SoC (model,t):
+
+            return 
