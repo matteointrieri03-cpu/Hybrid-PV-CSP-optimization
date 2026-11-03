@@ -391,6 +391,26 @@ class DispatchModel:
             initialize=float(heater["efficiency"])
         )
 
+        m.heater_power_max = pe.Param(
+            initialize=float(heater["power_mwe"])
+        )
+
+        # ensuring that the design constraint of minimum 25% of csp installed compared to pv capacity is respected
+        
+        pv_installed = pe.value(m.pv_capacity_mwac)
+        csp_installed = pe.value(m.csp_capacity_mwe)
+        total_installed = pv_installed + csp_installed
+
+        if total_installed <= 0:
+            raise ValueError("Total installed capacity must be positive.")
+
+        csp_share = csp_installed / total_installed
+
+        if csp_share < pe.value(m.csp_pv_min_ratio):
+            raise ValueError(
+                f"CSP installed share is {csp_share:.1%}, "
+                f"below the required {pe.value(m.csp_pv_min_ratio):.1%}."
+            )
         # Basic input validation
 
         for name, values in [
@@ -526,7 +546,10 @@ class DispatchModel:
         m.bess_soc = pe.Var(
             m.T_soc,
             within=pe.NonNegativeReals,
-            bounds=(0, pe.value(m.bess_capacity))
+            bounds=(
+                pe.value(m.bess_capacity) * pe.value(m.bess_soc_min_fraction),
+                pe.value(m.bess_capacity) * pe.value(m.bess_soc_max_fraction)
+            )
         )
 
         # Electric heater power (MW)
@@ -561,6 +584,13 @@ class DispatchModel:
             m.T,
             within=pe.NonNegativeReals,
             bounds=(0, pe.value(m.grid_max))
+        )
+
+        # charging and discharging active or not
+
+        m.bess_charging_availability = pe.Var(
+            m.T,
+            within =pe.Binary
         )
 
 
@@ -613,7 +643,17 @@ class DispatchModel:
                     == model.receiver_thermal_estimate[t]
             )
 
+        # the output from pySAM consideres the available heat at HTF level, so receiver efficiency is already considered
+
         m.receiver_balance_constraint = pe.Constraint(m.T, rule=receiver_balance)
+
+        # limit on thermal power cycle, depending on design
+
+        def cycle_thermal_limit_rule(model, t):
+
+            return model.cycle_thermal_input[t] <= model.csp_cycle_design_mwt
+
+        m.cycle_thermal_limit_constraint = pe.Constraint(m.T, rule=cycle_thermal_limit_rule)
 
         # CSP export contraint
 
@@ -846,47 +886,81 @@ class DispatchModel:
 
         # storage constraints
 
+        # initial and final soc
+
         # BESS energy balance
 
         def bess_energy_balance_rule(model,t):
 
             if t == 0:
-                return model.bess_soc[t] == model.bess_initial_soc
+                return model.bess_soc[t] == model.bess_initial_soc 
             else:
-                return model.bess_soc[t] == model.bess_soc[t-1] + model.bess_charge[t] * model.bess_eta_charge - model.bess_discharge[t]* model.bess_eta_discharge 
+                return model.bess_soc[t] == model.bess_soc[t-1] + (model.bess_charge[t-1] * model.bess_eta_charge - model.bess_discharge[t-1]/model.bess_eta_discharge)*model.dt # so the state of charge at hout t is the result of the charging and discharging at the previous hour, so at hour t is like beginning of hour t
 
-        m.bess_energy_balance_constraint = pe.Constraint( m.T, rule = bess_energy_balance_rule)
+        m.bess_energy_balance_constraint = pe.Constraint(m.T_soc, rule = bess_energy_balance_rule)
 
-        # BESS charge
+        # we ensure that final state corresponds to initial to avoid using energy stored before the study period
 
-        def bess_charging_rule(model,t):
+        m.bess_final_soc_constraint = pe.Constraint(
+            expr=m.bess_soc[self.number_of_hours] == m.bess_initial_soc
+        )
 
-            return model.bess_charge[t] <= model.bess_power_max
+        # avoid simultaneous charging and discharging
 
-        m.bess_charging_constraint = pe.Constraint (m.T, rule = bess_charging_rule)
-
-        # BESS discharge  
-
-        def bess_discharging_rule(model,t):
+        def bess_charging_availability_rule(model,t):
         
-            return model.bess_discharge[t] <= model.bess_power_max
-        
-        m.bess_discharging_constraint = pe.Constraint (m.T, rule = bess_discharging_rule)
+            M = pe.value(model.bess_power_max)
+            
+            return model.bess_charge[t]  <=  model.bess_charging_availability[t] * M # if bess_charging_availability is 1, it means that it can charge or not, while if it is 0 it cannot charge
 
-        # BESS min SoC
+        m.bess_charging_availability_contraint = pe.Constraint( m.T, rule = bess_charging_availability_rule)
 
-        def bess_min_soc_rule(model,t):
+        # if it is discharging bess_charging_availability has to equal to 0
 
-            return model.bess_soc[t] >= model.bess_capacity * model.bess_min_soc_fraction
+        def bess_charging_or_discharging_rule(model,t):
 
-        m.bess_min_soc_contraint = pe.Constraint( m.T, rule = bess_min_soc_rule)
+            M = pe.value(model.bess_power_max) 
 
-        # BESS max SoC
+            return model.bess_discharge[t] <=  M * ( 1 - model.bess_charging_availability[t] ) # if I am discharging the limit has to be M, so bess_charging_availability has to be zero, otherwise if it is not discharging
 
-        def bess_max_soc_rule(model,t):
-        
-            return model.bess_soc[t] <= model.bess_capacity * model.bess_max_soc_fraction
-        
-        m.bess_max_soc_contraint = pe.Constraint( m.T, rule = bess_max_soc_rule)
+        m.bess_charging_or_discharging_constraint = pe.Constraint ( m.T, rule = bess_charging_or_discharging_rule)
+
+        # TES
+
+        # TES charging
+
+        def tes_charging_rule(model,t):
+
+            return model.tes_charge[t] == model.solar_to_TES[t] + model.heater_efficiency * model.heater_power[t]
+        m.tes_charging_constraint = pe.Constraint ( m.T, rule = tes_charging_rule)
+
+
+        # energy balance tes, same logic as bess
+
+        def tes_energy_balance_rule(model,t):
+
+            if t == 0:
+
+                return  model.tes_soc[t] == model.tes_initial_soc 
+
+            else:
+
+                return model.tes_soc[t] == model.tes_soc[t-1] + (model.tes_charge[t-1] * model.tes_eta_charge - model.tes_discharge[t-1] / model.tes_eta_discharge) * model.dt 
+
+        m.tes_energy_balance_constraint = pe.Constraint ( m.T_soc, rule = tes_energy_balance_rule ) 
+
+        # final tes state to ensure we are not using in this simulation energy stored before
+
+        m.tes_final_soc_constraint = pe.Constraint(
+            expr=m.tes_soc[self.number_of_hours] == m.tes_initial_soc
+        )
+
+
+
+
+
+
+       
+
 
         
