@@ -846,14 +846,47 @@ class DispatchModel:
 
         # storage constraints
 
+        # BESS energy balance
+
+        def bess_energy_balance_rule(model,t):
+
+            if t == 0:
+                return model.bess_soc[t] == model.bess_initial_soc
+            else:
+                return model.bess_soc[t] == model.bess_soc[t-1] + model.bess_charge[t] * model.bess_eta_charge - model.bess_discharge[t]* model.bess_eta_discharge 
+
+        m.bess_energy_balance_constraint = pe.Constraint( m.T, rule = bess_energy_balance_rule)
+
+        # BESS charge
+
+        def bess_charging_rule(model,t):
+
+            return model.bess_charge[t] <= model.bess_power_max
+
+        m.bess_charging_constraint = pe.Constraint (m.T, rule = bess_charging_rule)
+
+        # BESS discharge  
+
+        def bess_discharging_rule(model,t):
+        
+            return model.bess_discharge[t] <= model.bess_power_max
+        
+        m.bess_discharging_constraint = pe.Constraint (m.T, rule = bess_discharging_rule)
+
         # BESS min SoC
+
+        def bess_min_soc_rule(model,t):
+
+            return model.bess_soc[t] >= model.bess_capacity * model.bess_min_soc_fraction
+
+        m.bess_min_soc_contraint = pe.Constraint( m.T, rule = bess_min_soc_rule)
 
         # BESS max SoC
 
-        # BESS charging 
+        def bess_max_soc_rule(model,t):
+        
+            return model.bess_soc[t] <= model.bess_capacity * model.bess_max_soc_fraction
+        
+        m.bess_max_soc_contraint = pe.Constraint( m.T, rule = bess_max_soc_rule)
 
-        # BESS discharging
-
-        def bess_SoC (model,t):
-
-            return 
+        
