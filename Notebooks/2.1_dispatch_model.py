@@ -322,6 +322,16 @@ class DispatchModel:
         m.tes_initial_soc = pe.Param(
             initialize=float(csp_params["tes_initial_soc_mwht"])
         )
+
+        m.tes_termal_losses = pe.Param(
+            initialize=float(csp_params["tes_design_thermal_loss_mwt"])
+        )
+
+        # we calculate the loss rate 1/h in a simple way by dividing the total losses by the TES capacity
+
+        m.tes_loss_rate = pe.Param(
+            initialize=float(m.tes_termal_losses/m.tes_capacity)
+        )
         
         # BESS parameters
 
@@ -945,7 +955,7 @@ class DispatchModel:
 
             else:
 
-                return model.tes_soc[t] == model.tes_soc[t-1] + (model.tes_charge[t-1] * model.tes_eta_charge - model.tes_discharge[t-1] / model.tes_eta_discharge) * model.dt 
+                return model.tes_soc[t] == model.tes_soc[t-1] + (model.tes_charge[t-1] * model.tes_eta_charge - model.tes_discharge[t-1] / model.tes_eta_discharge - model.tes_loss_rate * model.tes_soc[t-1]) * model.dt 
 
         m.tes_energy_balance_constraint = pe.Constraint ( m.T_soc, rule = tes_energy_balance_rule ) 
 
@@ -955,12 +965,148 @@ class DispatchModel:
             expr=m.tes_soc[self.number_of_hours] == m.tes_initial_soc
         )
 
+    # function to run the model
+    
+    def run_model(self, solver_name="Gurobi", tee=True):
+
+        m = self.model
+
+        # Select the optimization solver
+        solver = pe.SolverFactory(solver_name)
+
+        # Solve the optimization problem
+        results = solver.solve(m, tee=tee)
+
+        # Check whether an optimal solution was found
+
+        from pyomo.opt import assert_optimal_termination
+        assert_optimal_termination(results)
+
+        print("Optimal solution found!")
+        print(f"Objective value: {pe.value(m.objective):,.2f}")
+
+        return results
+
+    # function to extract the results
+
+
+    def extract_results(self):
+
+        m = self.model
+
+        # Time indices
+
+        T = list(m.T)
+        T_soc = list(m.T_soc)
+
+        # Dictionaries to collect results
+
+        hourly_data = {"t": T}
+        soc_data = {"t": T_soc}
+        scalar_data = {}
+
+        # Extract all Pyomo decision variables 
+
+        for var in m.component_objects(pe.Var, active=True):
+
+            # we divide between scalar data and time series
+
+            if not var.is_indexed():
+                scalar_data[var.name] = pe.value(var)
+                continue
+
+            indices = list(var.index_set())
+
+            if indices == T:
+                hourly_data[var.name] = [
+                    pe.value(var[t]) for t in T
+                ]
+
+            elif indices == T_soc:
+                soc_data[var.name] = [
+                    pe.value(var[t]) for t in T_soc
+                ]
+
+            else:
+                raise ValueError(
+                    f"Unexpected index set for variable {var.name}"
+                )
+
+        # useful input parameters and calculated expressions
+
+        hourly_data["local_hour"] = (
+            self.pv_output["hourly"]["local_hour"].to_numpy()
+        )
+
+        hourly_data["pv_available_mw"] = [
+            pe.value(m.pv_available[t]) for t in T
+        ]
+
+        hourly_data["receiver_thermal_mwt"] = [
+            pe.value(m.receiver_thermal_estimate[t]) for t in T
+        ]
+
+        hourly_data["cycle_thermal_input_mwt"] = [
+            pe.value(m.cycle_thermal_input[t]) for t in T
+        ]
+
+        hourly_data["tariff_factor"] = [
+            pe.value(m.tariff_factor[t]) for t in T
+        ]
+
+        hourly_data["is_evening"] = [
+            pe.value(m.is_evening[t]) for t in T
+        ]
+
+        # Convert to DataFrames
+
+        hourly_df = pd.DataFrame(hourly_data)
+        soc_df = pd.DataFrame(soc_data)
+
+        # Calculate key performance indicators
+        dt = pe.value(m.dt)
+
+        total_export = sum(
+            pe.value(m.grid_export[t]) * dt for t in T
+        )
+
+        evening_export = sum(
+            pe.value(m.grid_export[t])
+            * pe.value(m.is_evening[t]) * dt
+            for t in T
+        )
+
+        summary = {
+            "objective_value": pe.value(m.objective),
+            "total_export_mwh": total_export,
+            "evening_export_mwh": evening_export,
+            "evening_share": (
+                evening_export / total_export
+                if total_export > 0 else 0
+            ),
+            "firm_bonus_eligible_mwh": sum(
+                pe.value(m.firm_bonus_power[t]) * dt
+                for t in T
+            ),
+            "scalar_variables": scalar_data
+        }
+
+        # Store results in the class
+        
+        self.hourly_results = hourly_df
+        self.soc_results = soc_df
+        self.summary_results = summary
+
+        return hourly_df, soc_df, summary
 
 
 
 
 
-       
+
 
 
         
+
+
+            
