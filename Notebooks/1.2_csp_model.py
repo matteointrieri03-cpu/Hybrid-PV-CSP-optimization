@@ -5,7 +5,7 @@
 # to include a parallel electric heater “is_parallel_htr", "heater_mult", "heater_efficiency"
 # ATTENTION: heater present in the pySAM model but dispatch chose by Pyomo
 
-# structure of output:
+# structure of output: # return all this output with this names since I use them in the dispatch optimization
 
 csp_output = {
     "hourly": pd.DataFrame({
@@ -25,6 +25,7 @@ csp_output = {
         "tes_discharge_max_mwt": ...,
         "tes_charge_efficiency": ...,
         "tes_discharge_efficiency": ...,
-        "tes_initial_soc_mwht": ...
+        "tes_initial_soc_mwht": ...,
+        "tes_design_thermal_loss_mwt": ...
     }
 }
