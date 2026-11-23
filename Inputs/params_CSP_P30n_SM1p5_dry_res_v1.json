@@ -1,0 +1,10 @@
+{
+  "csp_capacity_mwe": 30.0,
+  "csp_cycle_design_mwt": 83.25,
+  "cycle_efficiency_gross": 0.378,
+  "solar_multiple": 1.5,
+  "tes_charge_efficiency": 0.99,
+  "tes_discharge_efficiency": 0.99,
+  "tes_loss_fraction_per_hour": 0.00056,
+  "notes": "Fill from the SAM validation (val) case. TES-dependent values are derived from tes_hours in the scenario runner."
+}
