@@ -38,7 +38,7 @@ OUTPUTS = ROOT / "Outputs"
 CONSTRAINTS_FILE = INPUTS / "MJ2500_Tender_Constraints_Config.xlsx"
 COST_FILE = INPUTS / "CAPEX OPEX model CSP-PV MJ2500.xlsx"
 WEATHER_FILE = INPUTS / "tmy_29.000_-111.150_2005_2023.csv"
-MIN_CSP_SHARE = 0.25   # CSP / (PV_AC + CSP). Check tender definition.
+MIN_CSP_SHARE = 0.25   # CSP / PV_AC 
 # Net grid export <= 50 MWe is handled by DispatchModel
 
 # Reference design; each sensitivity test changes only one input.
@@ -92,7 +92,7 @@ def generate_scenarios():
         if d["bess"] == 0:
             d["duration"] = 0     # No duplicate 0-MWh battery durations.
         pv_ac = d["pv"] / d["ratio"]
-        share = d["csp"] / (pv_ac + d["csp"])
+        share = d["csp"] / pv_ac
         if share < MIN_CSP_SHARE - 1e-10: # we verify the rule of minimum CSP share
             raise ValueError(f"CSP share too low: {group}/{family}/{variant}")
         key = tuple(d.values())
