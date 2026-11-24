@@ -235,7 +235,12 @@ def run_scenario(config, test_hours=None, finances=False, solver_name="gurobi"):
 
     # extracting results
 
-    hourly, soc, summary = dispatch.extract_results()
+    hourly, soc, summary = dispatch.extract_results(
+        bess_disabled=(
+            config["bess"]["capacity_mwh"] == 0
+            and config["bess"]["power_mw"] == 0
+        )
+    )
 
     financial = None
     if finances:

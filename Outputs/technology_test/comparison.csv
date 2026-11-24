@@ -1,0 +1,5 @@
+scenario_id,group,family,variant,pv_mwdc,dc_ac_ratio,tracking,csp_mwe,solar_multiple,tes_hours,bess_mwh,bess_mw,heater_mwe,objective_value,total_export_mwh,evening_export_mwh,evening_share,firm_bonus_eligible_mwh,status,seconds
+S051,technology_pairs,balanced_mid_size,none,50,1.2,single_axis,30,2.0,8,0,0.0,0,1648.931377424733,1099.2875849498218,329.7862754849466,0.30000000000000004,1099.2875849498218,optimal,12.01
+S052,technology_pairs,balanced_mid_size,bess_only,50,1.2,single_axis,30,2.0,8,20,5.0,0,1753.5016216125787,1175.8951842012682,352.8351366281789,0.30005662185600634,1123.856503915658,optimal,12.48
+S053,technology_pairs,balanced_mid_size,heater_only,50,1.2,single_axis,30,2.0,8,0,0.0,5,1649.2811414714326,1099.520760980955,329.85622829428655,0.30000000000000004,1099.520760980955,optimal,12.46
+S054,technology_pairs,balanced_mid_size,bess_and_heater,50,1.2,single_axis,30,2.0,8,20,5.0,5,1753.588232495583,1176.3502981250626,352.90508943751877,0.3,1121.664224665008,optimal,12.32

@@ -30,6 +30,7 @@
 #      All discounting at the 8 % target equity IRR. The IRR is then recomputed from the
 #      cash flows as a check (it must come out as 8 %).
 
+import re
 from pathlib import Path
 
 import numpy as np
@@ -153,10 +154,40 @@ OPEX_ITEMS = {
 }
 
 
+_ARITHMETIC = re.compile(r"^=[0-9.+\-*/() ]+$")
+
+
+class _Sheet:
+    """Cell values of one sheet. If a formula has no saved result (file written by a tool that
+    does not recalculate, e.g. openpyxl), simple arithmetic formulas such as '=0.209*1.45' or
+    '=1/1000' are evaluated here, so the model never reads an empty reference value."""
+
+    def __init__(self, values_ws, formulas_ws):
+        self.v, self.f = values_ws, formulas_ws
+        self.title = values_ws.title
+
+    def __getitem__(self, cell):
+        c = self.v[cell]
+        if c.value is None:
+            formula = self.f[cell].value
+            if isinstance(formula, str) and _ARITHMETIC.match(formula):
+                return _Value(eval(formula[1:], {"__builtins__": {}}, {}))
+            if isinstance(formula, str) and formula.startswith("="):
+                raise ValueError(f"{self.title}!{cell} has no saved value ({formula}). "
+                                 "Open and save the workbook in Excel/LibreOffice to recalculate it.")
+        return c
+
+
+class _Value:
+    def __init__(self, value):
+        self.value = value
+
+
 def read_cost_workbook(cost_file):
     """Read every reference value of the course CAPEX/OPEX workbook (values, not formulas)."""
-    wb = openpyxl.load_workbook(cost_file, data_only=True)
-    cap, opx, inp = wb["CAPEX"], wb["OPEX"], wb["INPUTS - SUMMARY"]
+    values = openpyxl.load_workbook(cost_file, data_only=True)
+    formulas = openpyxl.load_workbook(cost_file)
+    cap, opx, inp = (_Sheet(values[s], formulas[s]) for s in ("CAPEX", "OPEX", "INPUTS - SUMMARY"))
 
     capex = {}
     for key, (ref_row, model_row, label) in CAPEX_ITEMS.items():
@@ -204,8 +235,9 @@ def read_cost_workbook(cost_file):
             "bess_generation_gwh": inp["C14"].value, "pv_land_m2": inp["C15"].value,
             "csp_generation_gwh": inp["C16"].value,
         },
-        "workbook_results_musd": {"direct": inp["B24"].value, "indirect": inp["B25"].value,
-                                  "total": inp["B26"].value, "opex": inp["K24"].value},
+        # results saved in the file (None if it was never recalculated); only used for validation
+        "workbook_results_musd": {"direct": inp.v["B24"].value, "indirect": inp.v["B25"].value,
+                                  "total": inp.v["B26"].value, "opex": inp.v["K24"].value},
     }
 
 

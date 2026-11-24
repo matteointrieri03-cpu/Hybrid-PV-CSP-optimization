@@ -990,7 +990,7 @@ class DispatchModel:
     # function to extract the results
 
 
-    def extract_results(self):
+    def extract_results(self, bess_disabled=False):
 
         m = self.model
 
@@ -1017,10 +1017,34 @@ class DispatchModel:
 
             indices = list(var.index_set())
 
+
             if indices == T:
-                hourly_data[var.name] = [
-                    pe.value(var[t]) for t in T
+
+                values = [
+                    pe.value(var[t], exception=False)
+                    for t in T
                 ]
+
+                missing = [
+                    t for t, value in zip(T, values)
+                    if value is None
+                ]
+
+                if missing:
+                    if bess_disabled and var.name.startswith("bess_"):
+                        # Disabled battery: unused BESS variables represent zero activity
+                        values = [
+                            0.0 if value is None else value
+                            for value in values
+                        ]
+                    else:
+                        raise ValueError(
+                            f"Uninitialized variable {var.name} "
+                            f"at timesteps {missing[:10]}. "
+                            "Check solver status and model constraints."
+            )
+
+                hourly_data[var.name] = values
 
             elif indices == T_soc:
                 soc_data[var.name] = [
