@@ -1,0 +1,26 @@
+{
+  "scenario_id": "S004",
+  "study_group": "sensitivity",
+  "comparison_family": "PV_capacity_at_CSP25",
+  "variant": "50",
+  "pv": {
+    "capacity_mwdc": 50,
+    "dc_ac_ratio": 1.2,
+    "tracking_mode": "single_axis",
+    "module_technology": "mono"
+  },
+  "csp": {
+    "capacity_mwe": 25,
+    "solar_multiple": 2.0,
+    "tes_hours": 8
+  },
+  "bess": {
+    "capacity_mwh": 0,
+    "power_mw": 0,
+    "c_rate": 0
+  },
+  "electric_heater": {
+    "power_mwe": 0,
+    "efficiency": 0.95
+  }
+}

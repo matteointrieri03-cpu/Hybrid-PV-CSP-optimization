@@ -974,6 +974,9 @@ class DispatchModel:
         # Select the optimization solver
         solver = pe.SolverFactory(solver_name)
 
+        solver.options["Threads"] = 4
+        solver.options["MIPGap"] = 0.01  # 1% relative optimality gap
+
         # Solve the optimization problem
         results = solver.solve(m, tee=tee)
 
