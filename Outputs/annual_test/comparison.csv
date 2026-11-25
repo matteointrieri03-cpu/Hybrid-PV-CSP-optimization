@@ -1,3 +1,2 @@
-scenario_id,group,family,variant,pv_mwdc,dc_ac_ratio,tracking,csp_mwe,solar_multiple,tes_hours,bess_mwh,bess_mw,heater_mwe,status,error,seconds
-S051,technology_pairs,balanced_mid_size,none,50,1.2,single_axis,30,2.0,8,0,0.0,0,failed,"Solver failed to return an optimal solution. Solution status: aborted, Termination condition: error",250.49
-S052,technology_pairs,balanced_mid_size,bess_only,50,1.2,single_axis,30,2.0,8,20,5.0,0,failed,"Solver failed to return an optimal solution. Solution status: aborted, Termination condition: error",27.49
+scenario_id,group,family,variant,pv_mwdc,pv_mwac,pv_module,module_model,module_efficiency_stc_pct,panel_area_m2,pv_land_m2,paired_reference_id,comparison_basis,dc_ac_ratio,tracking,csp_mwe,csp_to_pv_ac_ratio,solar_multiple,tes_hours,bess_mwh,bess_mw,heater_mwe,status,error,seconds
+S051,technology_pairs,balanced_mid_size,none,50,41.66666666666667,mono,JA Solar JAM72S01-375/PR,19.306410758046912,258981.33333333334,1000000.0,,,1.2,single_axis,30,0.72,2.0,8,0,0,0,failed,"Solver failed to return an optimal solution. Solution status: aborted, Termination condition: error",1334.27

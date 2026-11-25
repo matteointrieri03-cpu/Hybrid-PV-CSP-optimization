@@ -27,6 +27,8 @@ from functools import lru_cache
 import sys
 import json
 import time
+from copy import deepcopy
+from math import floor
 from pathlib import Path
 import pandas as pd
 
@@ -38,8 +40,14 @@ OUTPUTS = ROOT / "Outputs"
 CONSTRAINTS_FILE = INPUTS / "MJ2500_Tender_Constraints_Config.xlsx"
 COST_FILE = INPUTS / "CAPEX OPEX model CSP-PV MJ2500.xlsx"
 WEATHER_FILE = INPUTS / "tmy_29.000_-111.150_2005_2023.csv"
-MIN_CSP_SHARE = 0.25   # CSP / PV_AC 
-# Net grid export <= 50 MWe is handled by DispatchModel
+MIN_CSP_SHARE = 0.25   # CSP installed MW / PV installed MWac (not fraction of total)
+# Keep module reference values synchronized with 1.1_pv_model.py; validated before running.
+MODULE_WP = {"mono": 375.0, "poly": 330.0}
+MODULE_AREA_M2 = 1.960 * 0.991
+PV_LAND_M2_PER_MWDC = {"fixed": 15000.0, "single_axis": 20000.0, "two_axis": 30000.0}
+# Standalone runner-only compatible with the original PV/CSP/dispatch/finance source files.
+# Default module rates: mono 0.33 USD/Wdc, poly 0.28 USD/Wdc.
+# Grid export <= 50 MWe is handled by DispatchModel
 
 # Reference design; each sensitivity test changes only one input.
 
@@ -150,14 +158,87 @@ def generate_scenarios():
             "comparison_family": family,
             "variant": variant,
             "pv": {"capacity_mwdc": d["pv"], "dc_ac_ratio": d["ratio"],
-                   "tracking_mode": d["tracking"]},
+                   "tracking_mode": d["tracking"], "module_technology": "mono"},
             "csp": {"capacity_mwe": d["csp"], "solar_multiple": d["sm"],
                     "tes_hours": d["tes"]},
             "bess": {"capacity_mwh": d["bess"], "power_mw": battery_power,
                      "c_rate": 1 / d["duration"] if d["bess"] else 0},
             "electric_heater": {"power_mwe": d["heater"], "efficiency": 0.95},
         })
+    # Existing original scenarios keep their IDs S001-S080 (mono by default).
+    # Add paired POLY scenarios on the SAME panel area, PV AC inverter size and PV land.
+    # This tests conversion efficiency (375 vs 330 Wp at the same frame dimensions),
+    # temperature coefficient, module CAPEX and effects on dispatch and the minimum X.
+    reference_ids = [
+        "S001",  # Baseline
+        "S019",  # Fixed-tilt
+        "S020",  # Two-axis tracking
+        "S023",  # Higher solar multiple
+        "S026",  # Longer TES
+        "S030",  # BESS
+        "S034",  # Electric heater
+        "S039",  # PV-dominant configuration
+        "S055",  # Thermal flexibility
+        "S062",  # BESS + heater, large hybrid
+    ]
+    originals = {s["scenario_id"]: s for s in scenarios}
+    for sid in reference_ids:
+        mono = originals[sid]
+        scenarios.append(_poly_same_area_partner(mono, len(scenarios) + 1))
+
+    # A matched pair at exactly the 25% CSP/PV_AC minimum (50 MW PVac, 12.5 MW CSP).
+    boundary_mono = deepcopy(originals["S001"])
+    boundary_mono["scenario_id"] = f"S{len(scenarios)+1:03d}"
+    boundary_mono["study_group"] = "module_comparison"
+    boundary_mono["comparison_family"] = "minimum_CSP_25pct_PVac"
+    boundary_mono["variant"] = "mono"
+    boundary_mono["pv"]["capacity_mwdc"] = 60.0
+    boundary_mono["pv"]["module_technology"] = "mono"
+    boundary_mono["csp"]["capacity_mwe"] = 12.5
+    boundary_mono["comparison_basis"] = "same_panel_area_and_pv_ac"
+    scenarios.append(boundary_mono)
+    boundary_poly = _poly_same_area_partner(boundary_mono, len(scenarios) + 1)
+    boundary_poly["comparison_family"] = "minimum_CSP_25pct_PVac"
+    boundary_poly["variant"] = "poly"
+    scenarios.append(boundary_poly)
+
+    for s in scenarios:
+        pv = s["pv"]
+        pv_ac = pv["capacity_mwdc"] / pv["dc_ac_ratio"]
+        ratio = s["csp"]["capacity_mwe"] / pv_ac
+        if ratio < MIN_CSP_SHARE - 1e-10:
+            raise ValueError(f"{s['scenario_id']} violates CSP/PV_AC >= 0.25")
+    assert len(scenarios) == 92, len(scenarios)
     return scenarios
+
+
+def _poly_same_area_partner(mono, new_id):
+    """Clone a mono plant with poly panels, identical panel surface, inverter and land."""
+    case = deepcopy(mono)
+    pv = case["pv"]
+    original_pv_ac = float(pv["capacity_mwdc"]) / float(pv["dc_ac_ratio"])
+    mono_area = float(pv.get(
+        "module_area_m2", float(pv["capacity_mwdc"]) * 1e6 / MODULE_WP["mono"] * MODULE_AREA_M2
+    ))
+    poly_modules = floor(mono_area / MODULE_AREA_M2 + 1e-9)
+    poly_dc_mw = poly_modules * MODULE_WP["poly"] / 1e6
+    pv.update({
+        "module_technology": "poly",
+        "module_area_m2": mono_area,
+        "capacity_mwdc": poly_dc_mw,  # metadata matches the floor() result in PV model
+        "dc_ac_ratio": poly_dc_mw / original_pv_ac, # hold original inverter MWac fixed
+        "land_area_m2": float(mono["pv"].get(
+            "land_area_m2", float(mono["pv"]["capacity_mwdc"]) *
+            PV_LAND_M2_PER_MWDC[mono["pv"]["tracking_mode"]]
+        )),
+    })
+    case["scenario_id"] = f"S{new_id:03d}"
+    case["study_group"] = "module_comparison"
+    case["comparison_family"] = f"mono_vs_poly_{mono['scenario_id']}"
+    case["variant"] = "poly"
+    case["paired_reference_id"] = mono["scenario_id"]
+    case["comparison_basis"] = "same_panel_area_and_pv_ac"
+    return case
 
 # function to transform list of configuration in panda dataframe
 
@@ -169,9 +250,30 @@ def scenario_manifest(scenarios):
             "scenario_id": s["scenario_id"], "group": s["study_group"],
             "family": s["comparison_family"], "variant": s["variant"],
             "pv_mwdc": s["pv"]["capacity_mwdc"],
+            "pv_mwac": s["pv"]["capacity_mwdc"] / s["pv"]["dc_ac_ratio"],
+            "pv_module": s["pv"].get("module_technology", "mono"),
+            "module_model": {
+                "mono": "JA Solar JAM72S01-375/PR",
+                "poly": "JA Solar JAP72S01-330/SC",
+            }[s["pv"].get("module_technology", "mono")],
+            "module_efficiency_stc_pct": 100 * MODULE_WP[
+                s["pv"].get("module_technology", "mono")
+            ] / (1000 * MODULE_AREA_M2),
+            "panel_area_m2": s["pv"].get(
+                "module_area_m2", s["pv"]["capacity_mwdc"] * 1e6 /
+                MODULE_WP[s["pv"].get("module_technology", "mono")] * MODULE_AREA_M2
+            ),
+            "pv_land_m2": s["pv"].get("land_area_m2",
+                s["pv"]["capacity_mwdc"] * PV_LAND_M2_PER_MWDC[s["pv"]["tracking_mode"]]),
+            "paired_reference_id": s.get("paired_reference_id", ""),
+            "comparison_basis": s.get("comparison_basis", ""),
             "dc_ac_ratio": s["pv"]["dc_ac_ratio"],
             "tracking": s["pv"]["tracking_mode"],
             "csp_mwe": s["csp"]["capacity_mwe"],
+            "csp_to_pv_ac_ratio": (
+                s["csp"]["capacity_mwe"] /
+                (s["pv"]["capacity_mwdc"] / s["pv"]["dc_ac_ratio"])
+            ),
             "solar_multiple": s["csp"]["solar_multiple"],
             "tes_hours": s["csp"]["tes_hours"],
             "bess_mwh": s["bess"]["capacity_mwh"],
@@ -212,6 +314,12 @@ def run_scenario(config, test_hours=None, finances=False, solver_name="gurobi"):
     # load PV,CSP, and dispatch modules
 
     pv_module = load_module("pv_model", "1.1_pv_model.py")
+    # Fail loudly if the panel catalog has changed without updating paired scenarios.
+    for tech, watts in MODULE_WP.items():
+        if abs(pv_module.MODULES[tech]["power_wp"] - watts) > 1e-9:
+            raise ValueError("PV module catalog differs from scenario-generator assumptions")
+    if abs(pv_module.MODULE_AREA_M2 - MODULE_AREA_M2) > 1e-9:
+        raise ValueError("PV panel-area assumptions differ")
     csp_module = load_module("csp_model", "1.2_csp_model.py")
     dispatch_module = load_module("dispatch_model", "2.1_dispatch_model.py")
 
@@ -229,6 +337,15 @@ def run_scenario(config, test_hours=None, finances=False, solver_name="gurobi"):
 
     dispatch = dispatch_module.DispatchModel()
     dispatch.collect_inputs(CONSTRAINTS_FILE, pv_output, csp_output, config)
+
+    # Compatibility with the UNMODIFIED 2.1_dispatch_model.py:
+    # Its input check uses CSP/(CSP + PV_AC) rather than CSP/PV_AC.
+    # Translate the same physical minimum: r/(1+r). Do NOT modify Excel.
+    raw_ratio = float(dispatch.constraints["csp_pv_installed_min_ratio"])
+    if not 0 < raw_ratio < 1:
+        raise ValueError("Expected a CSP/PV_AC minimum ratio between zero and one")
+    dispatch.constraints["csp_pv_installed_min_ratio"] = raw_ratio / (1.0 + raw_ratio)
+
     dispatch.populate_parameters()
     dispatch.define_model()
     dispatch.run_model(solver_name=solver_name, tee=False)
@@ -246,13 +363,35 @@ def run_scenario(config, test_hours=None, finances=False, solver_name="gurobi"):
     if finances:
         ### ADAPT THIS CALL WITH THE FUNCTION ACTUALLY CODED IN THE FINANCIAL MODEL PYTHON FILE
         finance_module = load_module("financial_model", "2.2_financial_model.py")
+        # Existing finance model accepts "settings", NOT the newer pv_output kwarg.
+        # Its CAPEX module-rate lookup uses settings["pv_module_tech"].
+        technology = config["pv"].get("module_technology", "mono")
+        pv_params = pv_output["parameters"]
+        if pv_params.get("module_technology") != technology:
+            raise ValueError("PV simulation module technology differs from scenario")
+
+        # Don't silently price a manually overridden panel cost incorrectly.
+        default_price_per_watt = {"mono": 0.33, "poly": 0.28}[technology]
+        actual_price_per_watt = float(pv_params["module_price_usd_per_wp"])
+        if abs(actual_price_per_watt - default_price_per_watt) > 1e-8:
+            raise ValueError(
+                "Custom PV module prices require updating 2.2_financial_model.py; "
+                "this runner-only version supports standard mono/poly pricing."
+            )
+
         financial = finance_module.evaluate_finances(
             config, {"hourly": hourly, "soc": soc, "summary": summary},
-            csp_output, COST_FILE, CONSTRAINTS_FILE
+            csp_output, COST_FILE, CONSTRAINTS_FILE,
+            settings={"pv_module_tech": technology},
         )
 
-    return {"hourly": hourly, "soc": soc, "summary": summary,
-            "financial": financial}
+    return {
+        "hourly": hourly, "soc": soc, "summary": summary,
+        "financial": financial,
+        "bidding_price_x": financial["bidding_price_x"] if financial is not None else None,
+        "pv_parameters": pv_output["parameters"],
+        "csp_parameters": csp_output["parameters"],
+    }
 
 
 # Function to repeat function to run one scenario for tge multiple configurations. Continue if one design fails.
@@ -282,9 +421,27 @@ def run_batch(scenarios, test_hours=48, finances=False,
             row.update({k: v for k, v in result["summary"].items()
                         if isinstance(v, (int, float))})
             if isinstance(result["financial"], dict):
+                fin = result["financial"]
                 row.update({f"financial_{k}": v
-                            for k, v in result["financial"].items()
+                            for k, v in fin.items()
                             if isinstance(v, (int, float))})
+                row["bidding_price_x"] = fin["bidding_price_x"]
+                # Keep full economic evidence for each scenario, not just the scalar X.
+                for key, filename in [
+                    ("capex_breakdown", "capex_breakdown.csv"),
+                    ("opex_breakdown", "opex_breakdown.csv"),
+                    ("annual_cashflows", "annual_cashflows.csv"),
+                ]:
+                    fin[key].to_csv(case_folder / filename, index=False)
+                (case_folder / "financial_summary.json").write_text(json.dumps({
+                    "numerical_kpis": {k: v for k, v in fin.items()
+                                       if isinstance(v, (int, float))},
+                    "assumptions": fin["assumptions"],
+                    "plant_sizes": fin["plant_sizes"],
+                    "pv_parameters": result["pv_parameters"],
+                    "csp_parameters": result["csp_parameters"],
+                }, indent=2, default=str))
+            row["full_year_dispatch"] = test_hours is None or test_hours >= 8760
             row["status"] = "optimal"
         except Exception as exc:
             row["status"] = "failed"
@@ -322,6 +479,7 @@ if __name__ == "__main__":
 
     OUTPUTS.mkdir(parents=True, exist_ok=True)
     manifest = scenario_manifest(generate_scenarios())
-    manifest.to_csv(OUTPUTS / "scenario_manifest_80.csv", index=False)
-    print(f"Saved {len(manifest)} designs to Outputs/scenario_manifest_80.csv")
+    filename = f"scenario_manifest_{len(manifest)}.csv"
+    manifest.to_csv(OUTPUTS / filename, index=False)
+    print(f"Saved {len(manifest)} designs to Outputs/{filename}")
 

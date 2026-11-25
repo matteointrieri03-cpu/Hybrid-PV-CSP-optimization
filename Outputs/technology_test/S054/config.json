@@ -6,7 +6,8 @@
   "pv": {
     "capacity_mwdc": 50,
     "dc_ac_ratio": 1.2,
-    "tracking_mode": "single_axis"
+    "tracking_mode": "single_axis",
+    "module_technology": "mono"
   },
   "csp": {
     "capacity_mwe": 30,

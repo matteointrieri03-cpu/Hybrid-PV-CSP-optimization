@@ -414,7 +414,7 @@ class DispatchModel:
         if total_installed <= 0:
             raise ValueError("Total installed capacity must be positive.")
 
-        csp_share = csp_installed / total_installed
+        csp_share = csp_installed / pv_installed
 
         if csp_share < pe.value(m.csp_pv_min_ratio):
             raise ValueError(
