@@ -1,0 +1,26 @@
+{
+  "scenario_id": "S059",
+  "study_group": "technology_pairs",
+  "comparison_family": "large_hybrid",
+  "variant": "none",
+  "pv": {
+    "capacity_mwdc": 70,
+    "dc_ac_ratio": 1.3,
+    "tracking_mode": "single_axis",
+    "module_technology": "mono"
+  },
+  "csp": {
+    "capacity_mwe": 35,
+    "solar_multiple": 2.0,
+    "tes_hours": 12
+  },
+  "bess": {
+    "capacity_mwh": 0,
+    "power_mw": 0,
+    "c_rate": 0
+  },
+  "electric_heater": {
+    "power_mwe": 0,
+    "efficiency": 0.95
+  }
+}

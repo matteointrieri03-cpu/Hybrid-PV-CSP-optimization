@@ -414,8 +414,17 @@ def run_batch(scenarios, test_hours=48, finances=False,
             result = run_scenario(config, test_hours, finances, solver_name)
             case_folder = folder / sid
             case_folder.mkdir(exist_ok=True)
-            result["hourly"].to_csv(case_folder / "dispatch_hourly.csv", index=False)
-            result["soc"].to_csv(case_folder / "dispatch_soc.csv", index=False)
+            result["hourly"].to_csv(
+                case_folder / "dispatch_hourly.csv.gz",
+                index=False,
+                compression="gzip"
+            )
+
+            result["soc"].to_csv(
+                case_folder / "dispatch_soc.csv.gz",
+                index=False,
+                compression="gzip"
+            )
             (case_folder / "config.json").write_text(json.dumps(config, indent=2))
 
             row.update({k: v for k, v in result["summary"].items()

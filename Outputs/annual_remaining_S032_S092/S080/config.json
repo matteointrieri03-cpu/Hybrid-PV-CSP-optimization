@@ -1,0 +1,26 @@
+{
+  "scenario_id": "S080",
+  "study_group": "exploration",
+  "comparison_family": "diverse_designs",
+  "variant": "E14",
+  "pv": {
+    "capacity_mwdc": 70,
+    "dc_ac_ratio": 1.0,
+    "tracking_mode": "fixed",
+    "module_technology": "mono"
+  },
+  "csp": {
+    "capacity_mwe": 40,
+    "solar_multiple": 1.5,
+    "tes_hours": 4
+  },
+  "bess": {
+    "capacity_mwh": 40,
+    "power_mw": 20.0,
+    "c_rate": 0.5
+  },
+  "electric_heater": {
+    "power_mwe": 10,
+    "efficiency": 0.95
+  }
+}

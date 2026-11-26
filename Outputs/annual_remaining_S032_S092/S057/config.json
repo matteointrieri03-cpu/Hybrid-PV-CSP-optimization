@@ -1,0 +1,26 @@
+{
+  "scenario_id": "S057",
+  "study_group": "technology_pairs",
+  "comparison_family": "thermal_flexibility",
+  "variant": "heater_only",
+  "pv": {
+    "capacity_mwdc": 40,
+    "dc_ac_ratio": 1.3,
+    "tracking_mode": "two_axis",
+    "module_technology": "mono"
+  },
+  "csp": {
+    "capacity_mwe": 30,
+    "solar_multiple": 2.5,
+    "tes_hours": 16
+  },
+  "bess": {
+    "capacity_mwh": 0,
+    "power_mw": 0,
+    "c_rate": 0
+  },
+  "electric_heater": {
+    "power_mwe": 5,
+    "efficiency": 0.95
+  }
+}

@@ -315,3 +315,15 @@ CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
   eta_field                : 3098 positive hours
   is_field_tracking_final  : 3092 positive hours
   Q_thermal                : 3059 positive hours
+
+Interrupt request received
+WARNING: Loading a SolverResults object with an 'aborted' status, but
+containing a solution
+S035 failed: Solver failed to return an optimal solution. Solution status: aborted, Termination condition: error
+Running S036 ...
+CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
+CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
+  beam                     : 4270 positive hours
+  eta_field                : 3098 positive hours
+  is_field_tracking_final  : 3092 positive hours
+  Q_thermal                : 3059 positive hours

@@ -1,0 +1,26 @@
+{
+  "scenario_id": "S069",
+  "study_group": "exploration",
+  "comparison_family": "diverse_designs",
+  "variant": "E03",
+  "pv": {
+    "capacity_mwdc": 80,
+    "dc_ac_ratio": 1.0,
+    "tracking_mode": "fixed",
+    "module_technology": "mono"
+  },
+  "csp": {
+    "capacity_mwe": 45,
+    "solar_multiple": 2.5,
+    "tes_hours": 8
+  },
+  "bess": {
+    "capacity_mwh": 10,
+    "power_mw": 5.0,
+    "c_rate": 0.5
+  },
+  "electric_heater": {
+    "power_mwe": 10,
+    "efficiency": 0.95
+  }
+}

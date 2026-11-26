@@ -1,0 +1,10 @@
+Remaining scenarios: 61
+First: S032
+Last:  S092
+Running S032 ...
+CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
+CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
+  beam                     : 4270 positive hours
+  eta_field                : 3171 positive hours
+  is_field_tracking_final  : 3162 positive hours
+  Q_thermal                : 3107 positive hours
