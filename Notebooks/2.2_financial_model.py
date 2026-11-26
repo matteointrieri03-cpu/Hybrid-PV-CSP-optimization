@@ -30,6 +30,7 @@
 #      All discounting at the 8 % target equity IRR. The IRR is then recomputed from the
 #      cash flows as a check (it must come out as 8 %).
 
+import json
 import re
 from pathlib import Path
 
@@ -76,12 +77,22 @@ SETTINGS = {
     "aperture_m2_per_mwt_receiver": 1900.0,   # SAM default tower: ~1.27 Mm2 for ~670 MWt
     "tower_height_ref_m": 193.0,               # SAM default tower height ...
     "tower_height_ref_aperture_m2": 1.27e6,    # ... for this heliostat area, h ~ sqrt(area)
-    "csp_land_per_aperture": 3.94,             # ratio used in the course workbook example
+    "csp_land_per_aperture": 5.0,              # site report: heliostat field ~5 x mirror area
+    # Same values as PV_LAND_M2_PER_MWDC in 3.1_scenario_runner.py (keep them equal, so mono and
+    # poly scenario pairs get the same PV land). Change both files together if needed.
     "pv_land_m2_per_mwdc": {"fixed": 15000.0, "single_axis": 20000.0, "two_axis": 30000.0},
 
     # Use the same input for the road distance as the other distances. In the course file the
     # road scaling cell CAPEX!C59 is hard-coded to 2 km instead of linking to the input C18.
     "road_uses_input_distance": True,
+
+    # Sensitivity analysis switches (base case = these defaults). Used by sensitivity_analysis().
+    "capex_factor": 1.0,            # multiplies total CAPEX
+    "opex_factor": 1.0,             # multiplies annual OPEX
+    "energy_factor": 1.0,           # multiplies all exported energy (and so the revenue)
+    "firm_bonus": True,             # False = the firm-power bonus is never earned
+    "grid_km": None,                # overrides the grid distance of the workbook INPUTS sheet
+    "target_equity_irr": None,      # overrides the 8 % target of the tender
 }
 
 MODULE_COST_USD_PER_WDC = {"poly": 0.28, "mono": 0.33, "thin_film": 0.30}
@@ -239,6 +250,19 @@ def read_cost_workbook(cost_file):
         "workbook_results_musd": {"direct": inp.v["B24"].value, "indirect": inp.v["B25"].value,
                                   "total": inp.v["B26"].value, "opex": inp.v["K24"].value},
     }
+
+
+def module_tech_from_config(pv_cfg):
+    """Module technology of a scenario, if the scenario gives one (mono / poly / thin_film)."""
+    for key in ("module_tech", "module_type", "module", "pv_module", "module_technology"):
+        value = str(pv_cfg.get(key, "")).lower()
+        if "poly" in value:
+            return "poly"
+        if "mono" in value:
+            return "mono"
+        if "thin" in value:
+            return "thin_film"
+    return None
 
 
 def read_constraints(constraints_file):
@@ -572,22 +596,43 @@ def evaluate_finances(config, dispatch, csp_output, cost_file, constraints_file,
                       settings=None):
     """Called by run_scenario(). Returns numeric KPIs (kept by run_batch) + detailed tables."""
     settings = {**SETTINGS, **(settings or {})}
+    module = module_tech_from_config(config["pv"])
+    if module:                                   # mono/poly comparison scenarios
+        settings["pv_module_tech"] = module
     wb = read_cost_workbook(cost_file)
     c = read_constraints(constraints_file)
     fin = financing_assumptions(c, wb)
+    if settings["target_equity_irr"] is not None:
+        fin["target_equity_irr"] = float(settings["target_equity_irr"])
     tracking = config["pv"]["tracking_mode"]
 
-    sizes, notes = plant_sizes(config, dispatch, csp_output, wb["site"], settings)
+    site = dict(wb["site"])
+    if settings["grid_km"] is not None:
+        site["grid_km"] = float(settings["grid_km"])
+    sizes, notes = plant_sizes(config, dispatch, csp_output, site, settings)
     capex_table, capex_tot = compute_capex(sizes, wb, tracking, settings)
     opex_table, opex_total = compute_opex(sizes, wb, tracking, capex_tot["pv_direct_capex_usd"], settings)
+    opex_total *= settings["opex_factor"]
     energy = energy_basis(dispatch["hourly"], c)
+    if not settings["firm_bonus"]:
+        bonus_mwh = float(c["firm_bonus_of_base_X"]) * energy["firm_bonus_eligible_mwh"]
+        pv_part = energy["weighted_energy_pv_mwh"] / energy["weighted_energy_mwh"]
+        energy["weighted_energy_mwh"] -= bonus_mwh
+        energy["weighted_energy_pv_mwh"] = pv_part * energy["weighted_energy_mwh"]
+    if settings["energy_factor"] != 1.0:
+        for k in ("total_export_mwh", "weighted_energy_mwh", "weighted_energy_pv_mwh",
+                  "firm_bonus_eligible_mwh", "pv_export_mwh", "csp_export_mwh", "bess_discharge_mwh"):
+            energy[k] *= settings["energy_factor"]
     if len(dispatch["hourly"]) != HOURS_PER_YEAR:
         notes.append(f"Dispatch has {len(dispatch['hourly'])} h; energy annualised x"
                      f"{HOURS_PER_YEAR / len(dispatch['hourly']):.1f}. Use full-year runs for results.")
 
-    capex = capex_tot["total_capex_usd"]
+    capex = capex_tot["total_capex_usd"] * settings["capex_factor"]
     X = solve_minimum_X(capex, opex_total, energy, fin, settings)
     table, debt = cash_flows(X, capex, opex_total, energy, fin, settings)
+    paid = (table["equity_investment_usd"] + table["opex_usd"] + table["debt_service_usd"]
+            + table["decommissioning_usd"]).sum()
+    undiscounted_X = paid / table["weighted_energy_mwh"].sum()   # X that only returns the money
 
     eq_irr = irr(table["equity_cashflow_usd"])
     proj_irr = irr(table["project_cashflow_usd"])
@@ -612,6 +657,10 @@ def evaluate_finances(config, dispatch, csp_output, cost_file, constraints_file,
         "direct_capex_usd": capex_tot["direct_capex_usd"],
         "indirect_capex_usd": capex_tot["indirect_capex_usd"],
         "annual_opex_usd": opex_total,
+        "undiscounted_X_usd_mwh": undiscounted_X,
+        "average_revenue_usd_mwh": X * energy["average_price_factor"],
+        "csp_direct_items_usd": capex_table.loc[capex_table["item"].str.startswith("csp_"), "cost_usd"].sum(),
+        "pv_module_tech": settings["pv_module_tech"],
         "specific_capex_usd_per_kw": capex / ((pv_ac + config["csp"]["capacity_mwe"]) * 1000),
         "debt_at_cod_usd": debt["debt_at_cod_usd"],
         "annual_debt_service_usd": debt["annual_debt_service_usd"],
@@ -656,3 +705,313 @@ def export_to_cost_workbook(sizes, cost_file, out_file, tracking, settings=SETTI
         cap["C59"] = "=C18"
     wb.save(out_file)
     return out_file
+
+
+# ---------------------------------------------------------------------------------------------
+# 8. Save the results of one scenario to an Excel file (summary, CAPEX, OPEX, cash flows)
+# ---------------------------------------------------------------------------------------------
+
+def save_results(financial, out_file):
+    """Write the output of evaluate_finances() to an .xlsx file with one sheet per table."""
+    summary = pd.DataFrame(
+        [(k, v) for k, v in financial.items() if isinstance(v, (int, float, np.floating))],
+        columns=["indicator", "value"])
+    sizes = pd.DataFrame(list(financial["plant_sizes"].items()), columns=["size", "value"])
+    notes = pd.DataFrame({"note": financial["assumptions"]["notes"] or ["(none)"]})
+    with pd.ExcelWriter(out_file) as xl:
+        summary.to_excel(xl, sheet_name="Summary", index=False)
+        financial["capex_breakdown"].to_excel(xl, sheet_name="CAPEX", index=False)
+        financial["opex_breakdown"].to_excel(xl, sheet_name="OPEX", index=False)
+        financial["annual_cashflows"].to_excel(xl, sheet_name="Cash flows", index=False)
+        sizes.to_excel(xl, sheet_name="Plant sizes", index=False)
+        notes.to_excel(xl, sheet_name="Notes", index=False)
+    return out_file
+
+
+# ---------------------------------------------------------------------------------------------
+# 9. Sensitivity analysis of X for one design (one input changed at a time)
+# ---------------------------------------------------------------------------------------------
+
+SENSITIVITY_CASES = [
+    # (label, group, settings changed)
+    ("CAPEX -20 %", "CAPEX -20 % / +20 %", {"capex_factor": 0.8}),
+    ("CAPEX +20 %", "CAPEX -20 % / +20 %", {"capex_factor": 1.2}),
+    ("Firm-power bonus not earned", "Firm-power bonus not earned", {"firm_bonus": False}),
+    ("Exported energy -10 %", "Exported energy -10 %", {"energy_factor": 0.9}),
+    ("Debt tenor 20 y", "Debt tenor 20 y / 15 y", {"debt_tenor_years": 20}),
+    ("Debt tenor 15 y", "Debt tenor 20 y / 15 y", {"debt_tenor_years": 15}),
+    ("Target equity IRR 5 %", "Target equity IRR 5 % / 10 %", {"target_equity_irr": 0.05}),
+    ("Target equity IRR 10 %", "Target equity IRR 5 % / 10 %", {"target_equity_irr": 0.10}),
+    ("Grid connection 9 km", "Grid connection 9 km", {"grid_km": 9}),
+    ("OPEX -20 %", "OPEX -20 % / +20 %", {"opex_factor": 0.8}),
+    ("OPEX +20 %", "OPEX -20 % / +20 %", {"opex_factor": 1.2}),
+]
+
+
+def sensitivity_analysis(config, dispatch, csp_output, cost_file, constraints_file,
+                         settings=None, cases=SENSITIVITY_CASES):
+    """X, LCOE and minimum DSCR of the base design and of each case in `cases`."""
+    settings = settings or {}
+    base = evaluate_finances(config, dispatch, csp_output, cost_file, constraints_file, settings)
+    rows = [dict(case="Base case", group="Base case", X_usd_mwh=base["minimum_X_usd_mwh"],
+                 change_usd_mwh=0.0, lcoe_usd_mwh=base["lcoe_usd_mwh"], min_dscr=base["min_dscr"])]
+    for label, group, change in cases:
+        r = evaluate_finances(config, dispatch, csp_output, cost_file, constraints_file,
+                              {**settings, **change})
+        rows.append(dict(case=label, group=group, X_usd_mwh=r["minimum_X_usd_mwh"],
+                         change_usd_mwh=r["minimum_X_usd_mwh"] - base["minimum_X_usd_mwh"],
+                         lcoe_usd_mwh=r["lcoe_usd_mwh"], min_dscr=r["min_dscr"]))
+    return pd.DataFrame(rows)
+
+
+# ---------------------------------------------------------------------------------------------
+# 10. Figures for the report (CAPEX breakdown, use of one year of revenue, sensitivity)
+# ---------------------------------------------------------------------------------------------
+
+_LABELS = {
+    "csp_receiver": ("Receiver", "CSP"), "csp_solar_field": ("Solar field (heliostats)", "CSP"),
+    "csp_bop": ("Balance of plant", "CSP"), "csp_power_block": ("Power block", "CSP"),
+    "csp_tes": ("Thermal storage", "CSP"), "csp_tower": ("Tower", "CSP"),
+    "csp_land": ("CSP site preparation", "CSP"),
+    "pv_modules": ("PV modules", "PV"), "pv_bos": ("PV balance of system", "PV"),
+    "pv_tracking": ("PV tracking", "PV"), "pv_inverters": ("PV inverters", "PV"),
+    "pv_land": ("PV site preparation", "PV"),
+    "bess_power": ("Battery (power)", "Storage and heater"),
+    "bess_capacity": ("Battery (energy)", "Storage and heater"),
+    "electric_heater": ("Electric heater", "Storage and heater"),
+    "grid_connection": ("Grid connection", "Site infrastructure"), "road": ("Road", "Site infrastructure"),
+    "water_pipeline": ("Water pipeline", "Site infrastructure"),
+    "gas_pipeline": ("Gas pipeline", "Site infrastructure"), "other": ("Other", "Site infrastructure"),
+    "contingencies": ("Contingencies (10 %)", "Contingency and indirect"),
+    "developer_costs": ("Developer costs", "Contingency and indirect"),
+    "engineering_costs": ("Engineering", "Contingency and indirect"),
+    "financial_costs": ("Financial costs", "Contingency and indirect"),
+}
+_COLORS = {"CSP": "#2a78d6", "PV": "#eb6834", "Site infrastructure": "#1baf7a",
+           "Contingency and indirect": "#eda100", "Storage and heater": "#e87ba4"}
+
+
+def make_report_figures(financial, sensitivity, out_dir):
+    """Writes capex_breakdown, annual_cash_flow and sensitivity_tornado (.pdf and .png)."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Patch
+
+    out = Path(out_dir); out.mkdir(parents=True, exist_ok=True)
+    ink, ink2, grid = "#0b0b0b", "#52514e", "#e1e0d9"
+    plt.rcParams.update({"font.family": "serif", "font.size": 9, "axes.edgecolor": "#c3c2b7",
+                         "axes.labelcolor": ink2, "xtick.color": ink2, "ytick.color": ink,
+                         "pdf.fonttype": 42})
+
+    def finish(ax, axis):
+        ax.grid(axis=axis, color=grid, linewidth=0.6); ax.set_axisbelow(True)
+        for side in ("top", "right"):
+            ax.spines[side].set_visible(False)
+
+    # 1. CAPEX breakdown
+    t = financial["capex_breakdown"]
+    t = t[(t["cost_usd"] > 1e3) & t["item"].isin(_LABELS)]
+    rows = sorted([(_LABELS[i][0], _LABELS[i][1], c / 1e6) for i, c in zip(t["item"], t["cost_usd"])],
+                  key=lambda r: r[2])
+    fig, ax = plt.subplots(figsize=(6.3, 0.24 * len(rows) + 0.6))
+    ax.barh(range(len(rows)), [r[2] for r in rows], color=[_COLORS[r[1]] for r in rows],
+            height=0.72, edgecolor="white")
+    for k, r in enumerate(rows):
+        ax.text(r[2] + 0.4, k, f"{r[2]:.1f}", va="center", fontsize=8, color=ink2)
+    ax.set_yticks(range(len(rows))); ax.set_yticklabels([r[0] for r in rows], fontsize=8.5)
+    ax.set_xlabel("Cost (MUSD)"); ax.set_xlim(0, max(r[2] for r in rows) * 1.15)
+    finish(ax, "x"); ax.spines["left"].set_visible(False); ax.tick_params(axis="y", length=0)
+    groups = [g for g in _COLORS if any(r[1] == g for r in rows)]
+    ax.legend(handles=[Patch(color=_COLORS[g], label=f"{g} ({sum(r[2] for r in rows if r[1] == g):.1f})")
+                       for g in groups], loc="lower right", frameon=False, fontsize=8)
+    fig.tight_layout(); fig.savefig(out / "capex_breakdown.pdf"); fig.savefig(out / "capex_breakdown.png", dpi=200)
+    plt.close(fig)
+
+    # 2. Use of the revenue in the first operating year
+    cf = financial["annual_cashflows"]; op = cf[cf["phase"] == "operation"].iloc[0]
+    rev, opx, intr, prin = (op["revenue_usd"] / 1e6, op["opex_usd"] / 1e6,
+                            op["interest_usd"] / 1e6, op["principal_usd"] / 1e6)
+    eq = rev - opx - intr - prin
+    steps = [("Revenue", rev, 0.0, "#2a78d6"), ("OPEX", -opx, rev, "#eb6834"),
+             ("Interest", -intr, rev - opx, "#eb6834"), ("Principal", -prin, rev - opx - intr, "#eb6834"),
+             ("To equity", eq, 0.0, "#1c5cab")]
+    fig, ax = plt.subplots(figsize=(6.3, 3.0))
+    for k, (lab, v, start, col) in enumerate(steps):
+        bottom = start if v >= 0 else start + v
+        ax.bar(k, abs(v), bottom=bottom, color=col, width=0.6, edgecolor="white")
+        ax.text(k, bottom + abs(v) + rev * 0.015, f"{v:.2f}" if k in (0, 4) else f"{v:+.2f}",
+                ha="center", fontsize=8.5, color=ink)
+    ax.set_xticks(range(len(steps))); ax.set_xticklabels([s[0] for s in steps])
+    ax.set_ylabel("MUSD per year"); ax.set_ylim(0, rev * 1.15); finish(ax, "y")
+    ax.tick_params(axis="x", length=0)
+    ax.legend(handles=[Patch(color="#2a78d6", label="Revenue"), Patch(color="#eb6834", label="Payments"),
+                       Patch(color="#1c5cab", label="Equity cash flow")], frameon=False, fontsize=8)
+    fig.tight_layout(); fig.savefig(out / "annual_cash_flow.pdf"); fig.savefig(out / "annual_cash_flow.png", dpi=200)
+    plt.close(fig)
+
+    # 3. Tornado
+    base = float(sensitivity.loc[sensitivity["case"] == "Base case", "X_usd_mwh"].iloc[0])
+    groups = [g for g in dict.fromkeys(sensitivity["group"]) if g != "Base case"]
+    span = {g: (sensitivity.loc[sensitivity["group"] == g, "X_usd_mwh"] - base).abs().max() for g in groups}
+    groups = sorted(groups, key=lambda g: span[g])
+    fig, ax = plt.subplots(figsize=(6.3, 0.45 * len(groups) + 0.9))
+    for k, g in enumerate(groups):
+        xs = sensitivity.loc[sensitivity["group"] == g, "X_usd_mwh"].tolist()
+        lows = [x for x in xs if x < base]; highs = sorted([x for x in xs if x >= base], reverse=True)
+        for x in lows:
+            ax.barh(k, x - base, left=base, color="#2a78d6", height=0.6, edgecolor="white")
+        for j, x in enumerate(highs):
+            ax.barh(k, x - base, left=base, color="#eb6834" if j == 0 else "#f4a582", height=0.6, edgecolor="white")
+        if lows:
+            ax.text(min(lows) - 0.5, k, " / ".join(f"{x:.1f}" for x in lows), va="center", ha="right",
+                    fontsize=8, color=ink2)
+        if highs:
+            ax.text(max(highs) + 0.5, k, " / ".join(f"{x:.1f}" for x in sorted(highs)), va="center",
+                    fontsize=8, color=ink2)
+    ax.axvline(base, color=ink, linewidth=1)
+    ax.text(base, len(groups) - 0.35, f"Base case {base:.1f}", ha="center", fontsize=8.5, color=ink)
+    ax.set_yticks(range(len(groups))); ax.set_yticklabels(groups, fontsize=8.5)
+    lo, hi = sensitivity["X_usd_mwh"].min(), sensitivity["X_usd_mwh"].max()
+    ax.set_xlim(lo - 0.12 * (hi - lo) - 3, hi + 0.12 * (hi - lo) + 3); ax.set_ylim(-0.6, len(groups) - 0.1)
+    ax.set_xlabel("Minimum base price X (USD/MWh)"); finish(ax, "x")
+    ax.spines["left"].set_visible(False); ax.tick_params(axis="y", length=0)
+    ax.legend(handles=[Patch(color="#2a78d6", label="Lowers X"), Patch(color="#eb6834", label="Raises X")],
+              frameon=False, fontsize=8, loc="lower right")
+    fig.tight_layout(); fig.savefig(out / "sensitivity_tornado.pdf"); fig.savefig(out / "sensitivity_tornado.png", dpi=200)
+    plt.close(fig)
+    return out
+
+
+# ---------------------------------------------------------------------------------------------
+# 11. Work from saved scenario folders (no new SAM or dispatch run needed)
+# ---------------------------------------------------------------------------------------------
+# The CAPEX/OPEX inputs (e.g. the site distances in the cost workbook) do not change the
+# dispatch. So when only an economic input changes, the finances can be recalculated from the
+# folders written by 3.1_scenario_runner.py (config.json, dispatch_hourly.csv(.gz) and
+# financial_summary.json, which keeps the SAM design values in "csp_parameters").
+
+def load_saved_scenario(folder):
+    """Rebuild (config, dispatch, csp_output) of one saved scenario folder."""
+    folder = Path(folder)
+    config = json.loads((folder / "config.json").read_text())
+    hourly_file = next(f for f in (folder / "dispatch_hourly.csv.gz", folder / "dispatch_hourly.csv")
+                       if f.is_file())
+    dispatch = {"hourly": pd.read_csv(hourly_file)}
+    saved = json.loads((folder / "financial_summary.json").read_text())
+    csp_output = {"parameters": saved["csp_parameters"]}
+    return config, dispatch, csp_output
+
+
+def recompute_saved_scenarios(output_dirs, cost_file, constraints_file, settings=None, out_file=None):
+    """Recalculate the finances of every saved scenario with the current cost workbook.
+
+    output_dirs: list of run folders, e.g. ["Outputs/annual_92_scenarios",
+                 "Outputs/annual_remaining_S032_S092"]. When a scenario appears in more than
+                 one folder, the last one wins. Returns one row per scenario (sorted by X).
+    """
+    found = {}
+    for d in output_dirs:
+        for folder in sorted(Path(d).glob("S*")):
+            if (folder / "financial_summary.json").is_file() and (folder / "config.json").is_file():
+                found[folder.name] = folder
+    rows = []
+    for sid, folder in sorted(found.items()):
+        config, dispatch, csp_output = load_saved_scenario(folder)
+        fin = evaluate_finances(config, dispatch, csp_output, cost_file, constraints_file, settings)
+        row = {"scenario_id": sid, "group": config.get("study_group", ""),
+               "family": config.get("comparison_family", ""), "variant": config.get("variant", ""),
+               "pv_mwdc": config["pv"]["capacity_mwdc"], "dc_ac_ratio": config["pv"]["dc_ac_ratio"],
+               "tracking": config["pv"]["tracking_mode"], "csp_mwe": config["csp"]["capacity_mwe"],
+               "solar_multiple": config["csp"]["solar_multiple"], "tes_hours": config["csp"]["tes_hours"],
+               "bess_mwh": config.get("bess", {}).get("capacity_mwh", 0),
+               "heater_mwe": config.get("electric_heater", {}).get("power_mwe", 0), "folder": str(folder)}
+        row.update({f"financial_{k}": v for k, v in fin.items() if isinstance(v, (int, float, np.floating))})
+        rows.append(row)
+    table = pd.DataFrame(rows).sort_values("financial_minimum_X_usd_mwh").reset_index(drop=True)
+    if out_file:
+        table.to_csv(out_file, index=False)
+    return table
+
+
+def make_scenarios_figure(comparison, out_dir, selected=None, y_max=None):
+    """X of all scenarios against their annual exported energy, with the Pareto front.
+
+    comparison: table with the columns financial_minimum_X_usd_mwh, financial_total_export_mwh
+                (or total_export_mwh) and group, e.g. from recompute_saved_scenarios().
+    selected:   scenario_id to highlight (default: the one with the lowest X).
+    """
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    out = Path(out_dir); out.mkdir(parents=True, exist_ok=True)
+    t = comparison.copy()
+    t["X"] = t["financial_minimum_X_usd_mwh"]
+    e_col = "financial_total_export_mwh" if "financial_total_export_mwh" in t else "total_export_mwh"
+    t["E"] = t[e_col] / 1000
+    t = t.dropna(subset=["X", "E"])
+    selected = selected or t.loc[t["X"].idxmin(), "scenario_id"]
+
+    plt.rcParams.update({"font.family": "serif", "font.size": 9, "axes.edgecolor": "#c3c2b7",
+                         "axes.labelcolor": "#52514e", "pdf.fonttype": 42})
+    names = {"sensitivity": "Controlled sweeps", "technology_pairs": "Technology combinations",
+             "exploration": "Broader exploration", "module_comparison": "PV module comparisons"}
+    colors = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4"]
+    order = [g for g in names if g in set(t["group"])] + [g for g in dict.fromkeys(t["group"]) if g not in names]
+    fig, ax = plt.subplots(figsize=(6.3, 3.4))
+    for k, g in enumerate(order):
+        q = t[t["group"] == g]
+        ax.scatter(q["E"], q["X"], s=22, color=colors[k % len(colors)], edgecolor="white",
+                   linewidth=0.6, label=names.get(g, g), zorder=3)
+
+    # Pareto front: no other scenario has both more energy and a lower X
+    front, best = [], np.inf
+    for _, r in t.sort_values("E", ascending=False).iterrows():
+        if r["X"] < best:
+            front.append(r); best = r["X"]
+    f = pd.DataFrame(front).sort_values("E")
+    ax.plot(f["E"], f["X"], color="#c0392b", lw=1.6, zorder=2, label="Pareto front")
+
+    b = t[t["scenario_id"] == selected].iloc[0]
+    ax.scatter(b["E"], b["X"], s=90, facecolor="none", edgecolor="#0b0b0b", lw=1.4, zorder=4)
+    ax.annotate(f"{selected} (selected)\n{b['X']:.1f} USD/MWh", (b["E"], b["X"]),
+                xytext=(b["E"] - 0.37 * (t["E"].max() - t["E"].min()), b["X"] + 0.25 * (t["X"].max() - t["X"].min())),
+                fontsize=8.5, arrowprops=dict(arrowstyle="-", color="#52514e", lw=0.8))
+    ax.set_xlabel("Annual exported energy (GWh)"); ax.set_ylabel("Minimum base price X (USD/MWh)")
+    ax.set_ylim(min(60, t["X"].min() - 5), y_max or t["X"].max() * 1.03)
+    ax.grid(color="#e1e0d9", lw=0.6); ax.set_axisbelow(True)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    ax.legend(frameon=False, fontsize=8, loc="upper right")
+    fig.tight_layout()
+    fig.savefig(out / "scenarios_pareto.pdf"); fig.savefig(out / "scenarios_pareto.png", dpi=200)
+    plt.close(fig)
+    return f[["scenario_id", "E", "X"]].rename(columns={"E": "export_gwh", "X": "X_usd_mwh"})
+
+
+def report_outputs(output_dirs, cost_file, constraints_file, out_dir="Outputs/report_economics",
+                   selected=None, settings=None):
+    """Everything the economic chapter needs, in one call.
+
+    1. recalculates all saved scenarios with the current cost workbook -> scenarios_X.csv
+    2. takes the scenario with the lowest X (or `selected`) and writes financial_results.xlsx
+       and sensitivity.xlsx
+    3. draws capex_breakdown, annual_cash_flow, sensitivity_tornado and scenarios_pareto
+       (.pdf for Overleaf, .png for a quick look) in out_dir/figures
+    """
+    out = Path(out_dir); out.mkdir(parents=True, exist_ok=True)
+    table = recompute_saved_scenarios(output_dirs, cost_file, constraints_file, settings,
+                                      out / "scenarios_X.csv")
+    selected = selected or table.loc[0, "scenario_id"]
+    folder = table.loc[table["scenario_id"] == selected, "folder"].iloc[0]
+    config, dispatch, csp_output = load_saved_scenario(folder)
+    fin = evaluate_finances(config, dispatch, csp_output, cost_file, constraints_file, settings)
+    sens = sensitivity_analysis(config, dispatch, csp_output, cost_file, constraints_file, settings)
+    save_results(fin, out / "financial_results.xlsx")
+    sens.to_excel(out / "sensitivity.xlsx", index=False)
+    make_report_figures(fin, sens, out / "figures")
+    make_scenarios_figure(table, out / "figures", selected)
+    print(f"Selected {selected}: X = {fin['minimum_X_usd_mwh']:.2f} USD/MWh, "
+          f"CAPEX = {fin['total_capex_usd'] / 1e6:.1f} MUSD -> results in {out}")
+    return fin, sens, table
