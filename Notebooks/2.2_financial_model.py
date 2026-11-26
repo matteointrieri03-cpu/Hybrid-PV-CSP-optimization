@@ -908,13 +908,16 @@ def recompute_saved_scenarios(output_dirs, cost_file, constraints_file, settings
 
     output_dirs: list of run folders, e.g. ["Outputs/annual_92_scenarios",
                  "Outputs/annual_remaining_S032_S092"]. When a scenario appears in more than
-                 one folder, the last one wins. Returns one row per scenario (sorted by X).
+                 one folder, the most recent run is used. Returns one row per scenario (sorted by X).
     """
     found = {}
     for d in output_dirs:
         for folder in sorted(Path(d).glob("S*")):
-            if (folder / "financial_summary.json").is_file() and (folder / "config.json").is_file():
-                found[folder.name] = folder
+            summary = folder / "financial_summary.json"
+            if summary.is_file() and (folder / "config.json").is_file():
+                old = found.get(folder.name)
+                if old is None or summary.stat().st_mtime >= (old / "financial_summary.json").stat().st_mtime:
+                    found[folder.name] = folder
     rows = []
     for sid, folder in sorted(found.items()):
         config, dispatch, csp_output = load_saved_scenario(folder)
