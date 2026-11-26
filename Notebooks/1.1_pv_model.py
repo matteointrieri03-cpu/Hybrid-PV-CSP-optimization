@@ -135,9 +135,9 @@ def run_pv_simulation(config, weather_file=WEATHER_FILE):
 
     # Scale nameplate DC power by irradiance and the module's datasheet temperature coefficient.
     if tracking == "two_axis":
-    irradiance = np.asarray(model.Outputs.poa)
+        irradiance = np.asarray(model.Outputs.poa)
     else:
-    irradiance = np.asarray(model.Outputs.tpoa)
+        irradiance = np.asarray(model.Outputs.tpoa)
     cell_temperature = np.asarray(model.Outputs.tcell)
     gamma = module["temperature_coefficient_pct_per_c"] / 100
     dc_mw = capacity_dc * (irradiance / 1000) * (1 + gamma * (cell_temperature - 25))
