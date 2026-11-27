@@ -21,7 +21,7 @@ import PySAM.TcsmoltenSalt as molten_salt
 
 
 ROOT = Path(__file__).resolve().parent.parent
-BASE_CSP_JSON = ROOT / "Inputs" / "csp_reference_tcsmolten_salt.json"
+BASE_CSP_JSON = ROOT / "Inputs" / "csp_reference_tcsmolten_salt_v2.json"
 HOURS = 8760
 ACRE_TO_M2 = 4046.8564224
 RESOURCE_TES_HOURS = 50.0   # Virtual TES used only by the SAM resource run
