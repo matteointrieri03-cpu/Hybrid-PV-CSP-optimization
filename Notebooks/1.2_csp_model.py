@@ -28,6 +28,15 @@ RESOURCE_TES_HOURS = 50.0   # Virtual TES used only by the SAM resource run
 TES_ETA_CHARGE = 1.0        # Existing assumptions used by the Pyomo interface
 TES_ETA_DISCHARGE = 1.0
 
+# Power block design efficiency as a function of gross size (regression, see report)
+PB_EFF_A = 0.163
+PB_EFF_B = 0.195
+
+
+def pb_design_efficiency(p_mwe):
+    """eta_PB = 0.163 * P^0.195, with P the gross electric capacity in MWe."""
+    return PB_EFF_A * float(p_mwe) ** PB_EFF_B
+
 
 def _load_reference_model():
     """Load the SAM input JSON; reject unknown nonzero/unexpected settings."""
@@ -78,6 +87,7 @@ def _configure(model, csp_cfg, weather_file):
 
     model.SystemDesign.P_ref = float(csp_cfg["capacity_mwe"])
     model.SystemDesign.solarm = float(csp_cfg["solar_multiple"])
+    model.SystemDesign.design_eff = pb_design_efficiency(csp_cfg["capacity_mwe"])
     model.SystemDesign.tshours = RESOURCE_TES_HOURS
 
     # One-pass design + annual physical simulation; no optical-map import.
