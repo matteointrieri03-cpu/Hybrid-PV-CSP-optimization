@@ -1,329 +1,40 @@
-Total scenarios: 92
+============================================================
+FULL ANNUAL OPTIMIZATION - SAM V2
+Scenarios: S001-S092
+Simulation: 8760 hours
+Financial calculations: enabled
+============================================================
 Running S001 ...
 CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
 CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
   beam                     : 4270 positive hours
-  eta_field                : 3171 positive hours
-  is_field_tracking_final  : 3162 positive hours
-  Q_thermal                : 3107 positive hours
+  eta_field                : 3142 positive hours
+  is_field_tracking_final  : 3126 positive hours
+  Q_thermal                : 3038 positive hours
 Optimal solution found!
-Objective value: 297,001.39
+Objective value: 284,910.44
 Running S002 ...
 CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
 CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
   beam                     : 4270 positive hours
-  eta_field                : 3171 positive hours
-  is_field_tracking_final  : 3162 positive hours
-  Q_thermal                : 3107 positive hours
+  eta_field                : 3142 positive hours
+  is_field_tracking_final  : 3126 positive hours
+  Q_thermal                : 3038 positive hours
 Optimal solution found!
-Objective value: 251,252.70
+Objective value: 235,855.83
 Running S003 ...
 CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
 CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
   beam                     : 4270 positive hours
-  eta_field                : 3171 positive hours
-  is_field_tracking_final  : 3162 positive hours
-  Q_thermal                : 3107 positive hours
+  eta_field                : 3142 positive hours
+  is_field_tracking_final  : 3126 positive hours
+  Q_thermal                : 3038 positive hours
 Optimal solution found!
-Objective value: 275,409.59
+Objective value: 260,281.92
 Running S004 ...
 CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
 CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
   beam                     : 4270 positive hours
-  eta_field                : 3171 positive hours
-  is_field_tracking_final  : 3162 positive hours
-  Q_thermal                : 3107 positive hours
-Optimal solution found!
-Objective value: 308,751.90
-Running S005 ...
-CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
-CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
-  beam                     : 4270 positive hours
-  eta_field                : 3171 positive hours
-  is_field_tracking_final  : 3162 positive hours
-  Q_thermal                : 3107 positive hours
-Optimal solution found!
-Objective value: 310,558.92
-Running S006 ...
-CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
-CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
-  beam                     : 4270 positive hours
-  eta_field                : 3171 positive hours
-  is_field_tracking_final  : 3162 positive hours
-  Q_thermal                : 3107 positive hours
-Optimal solution found!
-Objective value: 312,120.33
-Running S007 ...
-CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
-CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
-  beam                     : 4270 positive hours
-  eta_field                : 3171 positive hours
-  is_field_tracking_final  : 3162 positive hours
-  Q_thermal                : 3107 positive hours
-Optimal solution found!
-Objective value: 315,230.72
-Running S008 ...
-CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
-CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
-  beam                     : 4270 positive hours
-  eta_field                : 3138 positive hours
-  is_field_tracking_final  : 3127 positive hours
-  Q_thermal                : 3086 positive hours
-Optimal solution found!
-Objective value: 125,296.87
-Running S009 ...
-CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
-CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
-  beam                     : 4270 positive hours
-  eta_field                : 3166 positive hours
-  is_field_tracking_final  : 3157 positive hours
-  Q_thermal                : 3107 positive hours
-Optimal solution found!
-Objective value: 185,374.59
-Running S010 ...
-CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
-CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
-  beam                     : 4270 positive hours
-  eta_field                : 3162 positive hours
-  is_field_tracking_final  : 3153 positive hours
-  Q_thermal                : 3102 positive hours
-Optimal solution found!
-Objective value: 235,274.48
-Running S011 ...
-CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
-CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
-  beam                     : 4270 positive hours
-  eta_field                : 3185 positive hours
-  is_field_tracking_final  : 3174 positive hours
-  Q_thermal                : 3111 positive hours
-Optimal solution found!
-Objective value: 315,047.13
-Running S012 ...
-CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
-CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
-  beam                     : 4270 positive hours
-  eta_field                : 3198 positive hours
-  is_field_tracking_final  : 3185 positive hours
-  Q_thermal                : 3119 positive hours
-Optimal solution found!
-Objective value: 351,736.92
-Running S013 ...
-CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
-CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
-  beam                     : 4270 positive hours
-  eta_field                : 3215 positive hours
-  is_field_tracking_final  : 3199 positive hours
-  Q_thermal                : 3122 positive hours
-Optimal solution found!
-Objective value: 384,149.80
-Running S014 ...
-CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
-CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
-  beam                     : 4270 positive hours
-  eta_field                : 3163 positive hours
-  is_field_tracking_final  : 3144 positive hours
-  Q_thermal                : 3040 positive hours
-Optimal solution found!
-Objective value: 398,513.93
-Running S015 ...
-CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
-CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
-  beam                     : 4270 positive hours
-  eta_field                : 3171 positive hours
-  is_field_tracking_final  : 3162 positive hours
-  Q_thermal                : 3107 positive hours
-Optimal solution found!
-Objective value: 296,876.95
-Running S016 ...
-CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
-CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
-  beam                     : 4270 positive hours
-  eta_field                : 3171 positive hours
-  is_field_tracking_final  : 3162 positive hours
-  Q_thermal                : 3107 positive hours
-Optimal solution found!
-Objective value: 297,067.09
-Running S017 ...
-CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
-CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
-  beam                     : 4270 positive hours
-  eta_field                : 3171 positive hours
-  is_field_tracking_final  : 3162 positive hours
-  Q_thermal                : 3107 positive hours
-Optimal solution found!
-Objective value: 296,648.24
-Running S018 ...
-CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
-CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
-  beam                     : 4270 positive hours
-  eta_field                : 3171 positive hours
-  is_field_tracking_final  : 3162 positive hours
-  Q_thermal                : 3107 positive hours
-Optimal solution found!
-Objective value: 296,724.31
-Running S019 ...
-CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
-CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
-  beam                     : 4270 positive hours
-  eta_field                : 3171 positive hours
-  is_field_tracking_final  : 3162 positive hours
-  Q_thermal                : 3107 positive hours
-Optimal solution found!
-Objective value: 280,106.98
-Running S020 ...
-CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
-CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
-  beam                     : 4270 positive hours
-  eta_field                : 3171 positive hours
-  is_field_tracking_final  : 3162 positive hours
-  Q_thermal                : 3107 positive hours
-Optimal solution found!
-Objective value: 202,111.03
-Running S021 ...
-CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
-CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
-  beam                     : 4270 positive hours
-  eta_field                : 3149 positive hours
-  is_field_tracking_final  : 3141 positive hours
-  Q_thermal                : 3092 positive hours
-Optimal solution found!
-Objective value: 221,864.98
-Running S022 ...
-CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
-CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
-  beam                     : 4270 positive hours
-  eta_field                : 3167 positive hours
-  is_field_tracking_final  : 3158 positive hours
-  Q_thermal                : 3106 positive hours
-Optimal solution found!
-Objective value: 265,958.67
-Running S023 ...
-CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
-CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
-  beam                     : 4270 positive hours
-  eta_field                : 3188 positive hours
-  is_field_tracking_final  : 3176 positive hours
-  Q_thermal                : 3114 positive hours
-Optimal solution found!
-Objective value: 309,164.49
-Running S024 ...
-CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
-CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
-  beam                     : 4270 positive hours
-  eta_field                : 3171 positive hours
-  is_field_tracking_final  : 3162 positive hours
-  Q_thermal                : 3107 positive hours
-Optimal solution found!
-Objective value: 180,172.37
-Running S025 ...
-CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
-CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
-  beam                     : 4270 positive hours
-  eta_field                : 3171 positive hours
-  is_field_tracking_final  : 3162 positive hours
-  Q_thermal                : 3107 positive hours
-Optimal solution found!
-Objective value: 302,604.31
-Running S026 ...
-CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
-CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
-  beam                     : 4270 positive hours
-  eta_field                : 3171 positive hours
-  is_field_tracking_final  : 3162 positive hours
-  Q_thermal                : 3107 positive hours
-Optimal solution found!
-Objective value: 303,567.75
-Running S027 ...
-CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
-CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
-  beam                     : 4270 positive hours
-  eta_field                : 3171 positive hours
-  is_field_tracking_final  : 3162 positive hours
-  Q_thermal                : 3107 positive hours
-Optimal solution found!
-Objective value: 301,053.47
-Running S028 ...
-CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
-CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
-  beam                     : 4270 positive hours
-  eta_field                : 3171 positive hours
-  is_field_tracking_final  : 3162 positive hours
-  Q_thermal                : 3107 positive hours
-Optimal solution found!
-Objective value: 300,718.97
-Running S029 ...
-CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
-CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
-  beam                     : 4270 positive hours
-  eta_field                : 3171 positive hours
-  is_field_tracking_final  : 3162 positive hours
-  Q_thermal                : 3107 positive hours
-Optimal solution found!
-Objective value: 304,372.61
-Running S030 ...
-CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
-CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
-  beam                     : 4270 positive hours
-  eta_field                : 3171 positive hours
-  is_field_tracking_final  : 3162 positive hours
-  Q_thermal                : 3107 positive hours
-Optimal solution found!
-Objective value: 304,512.25
-Running S031 ...
-CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
-CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
-  beam                     : 4270 positive hours
-  eta_field                : 3171 positive hours
-  is_field_tracking_final  : 3162 positive hours
-  Q_thermal                : 3107 positive hours
-Optimal solution found!
-Objective value: 310,777.12
-Running S032 ...
-CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
-CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
-  beam                     : 4270 positive hours
-  eta_field                : 3171 positive hours
-  is_field_tracking_final  : 3162 positive hours
-  Q_thermal                : 3107 positive hours
-Optimal solution found!
-Objective value: 310,220.93
-S032 failed: [Errno 122] Disk quota exceeded: '/afs/kth.se/home/i/n/intrieri/Hybrid-PV-CSP-optimization/Outputs/annual_92_scenarios/S032/dispatch_soc.csv'
-Running S033 ...
-CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
-CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
-  beam                     : 4270 positive hours
-  eta_field                : 3171 positive hours
-  is_field_tracking_final  : 3162 positive hours
-  Q_thermal                : 3107 positive hours
-Optimal solution found!
-Objective value: 297,173.86
-S033 failed: [Errno 122] Disk quota exceeded: '/afs/kth.se/home/i/n/intrieri/Hybrid-PV-CSP-optimization/Outputs/annual_92_scenarios/S033'
-Running S034 ...
-CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
-CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
-  beam                     : 4270 positive hours
-  eta_field                : 3171 positive hours
-  is_field_tracking_final  : 3162 positive hours
-  Q_thermal                : 3107 positive hours
-Optimal solution found!
-Objective value: 297,259.06
-S034 failed: [Errno 122] Disk quota exceeded: '/afs/kth.se/home/i/n/intrieri/Hybrid-PV-CSP-optimization/Outputs/annual_92_scenarios/S034'
-Running S035 ...
-CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
-CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
-  beam                     : 4270 positive hours
-  eta_field                : 3098 positive hours
-  is_field_tracking_final  : 3092 positive hours
-  Q_thermal                : 3059 positive hours
-
-Interrupt request received
-WARNING: Loading a SolverResults object with an 'aborted' status, but
-containing a solution
-S035 failed: Solver failed to return an optimal solution. Solution status: aborted, Termination condition: error
-Running S036 ...
-CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
-CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
-  beam                     : 4270 positive hours
-  eta_field                : 3098 positive hours
-  is_field_tracking_final  : 3092 positive hours
-  Q_thermal                : 3059 positive hours
+  eta_field                : 3142 positive hours
+  is_field_tracking_final  : 3126 positive hours
+  Q_thermal                : 3038 positive hours
