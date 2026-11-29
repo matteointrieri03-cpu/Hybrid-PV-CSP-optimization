@@ -25,7 +25,7 @@ spec.loader.exec_module(financial_model)
 # Folders with the saved annual runs. If a scenario is in more than one folder, its most
 # recent run is used, so old runs can stay in Outputs/.
 RUN_FOLDERS = [ROOT / "Outputs" / "annual_92_scenarios",
-               ROOT / "Outputs" / "annual_remaining_S032_S092"]
+               ROOT / "Outputs" / "annual_resume_S004_S092"]
 SELECTED = None          # None = the scenario with the lowest X, or e.g. "S047"
 
 fin, sens, table = financial_model.report_outputs(
