@@ -1,17 +1,13 @@
-"""Final economic results for the report (Section 6).
+# 4.1_economic_report.py  -  economic results for the report (Maria)
+#
+# Run it after the scenarios:   python Notebooks/4.1_economic_report.py
+# It redoes the finances of all saved scenarios with the cost Excel in Inputs/ (no need to
+# run SAM or the dispatch again) and saves in Outputs/report_economics/:
+#   scenarios_X.csv         X of all scenarios (sorted)
+#   financial_results.xlsx  CAPEX, OPEX, cash flows of the best scenario
+#   sensitivity.xlsx        sensitivity of X
+#   figures/                the 4 figures for the report (pdf + png)
 
-Run from the project folder (or from Notebooks/) after the scenarios have been simulated:
-
-    python Notebooks/4_economic_report.py
-
-It recalculates the finances of every saved scenario with the current cost workbook in Inputs/
-(no new SAM or dispatch run is needed) and writes to Outputs/report_economics/:
-    scenarios_X.csv          minimum base price X and KPIs of all scenarios, sorted by X
-    financial_results.xlsx   CAPEX, OPEX, cash flows and plant sizes of the selected design
-    sensitivity.xlsx         sensitivity of X to the economic inputs
-    figures/                 capex_breakdown, annual_cash_flow, sensitivity_tornado and
-                             scenarios_pareto (.pdf for Overleaf, .png to look at)
-"""
 import importlib.util
 from pathlib import Path
 
@@ -22,11 +18,10 @@ spec = importlib.util.spec_from_file_location("financial_model", ROOT / "Noteboo
 financial_model = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(financial_model)
 
-# Folders with the saved annual runs. If a scenario is in more than one folder, its most
-# recent run is used, so old runs can stay in Outputs/.
+# folders with the annual runs (if a scenario is in two folders the newest one is used)
 RUN_FOLDERS = [ROOT / "Outputs" / "annual_92_scenarios",
                ROOT / "Outputs" / "annual_resume_S004_S092"]
-SELECTED = None          # None = the scenario with the lowest X, or e.g. "S047"
+SELECTED = None          # None = lowest X, or write e.g. "S047"
 
 fin, sens, table = financial_model.report_outputs(
     [f for f in RUN_FOLDERS if f.is_dir()],
