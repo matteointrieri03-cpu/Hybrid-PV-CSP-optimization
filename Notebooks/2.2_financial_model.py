@@ -1,34 +1,26 @@
-# 2.2_financial_model.py
+# 2.2_financial_model.py  -  financial model (Maria)
 #
-# INPUTS : scenario config, hourly dispatch results, CSP design parameters,
-#          course CAPEX/OPEX workbook ("CAPEX OPEX model CSP-PV MJ2500.xlsx"),
-#          tender constraints workbook ("MJ2500_Tender_Constraints_Config.xlsx")
-# OUTPUTS: CAPEX/OPEX breakdown, LCOE, lifetime equity cash flows, minimum base price X
-#          that gives the 8 % target equity IRR (equity NPV = 0), KPIs for the bid table.
+# Takes the results of one scenario (config, SAM/CSP parameters, hourly dispatch) and gives
+# the CAPEX, OPEX, cash flows, LCOE and the minimum base price X for the bid.
 #
-# How it works
-#   1. Plant sizes are taken from the scenario + PySAM/SAM outputs (PV Wdc, power block kW,
-#      TES MWh-th, receiver MW-th, BESS, heater ...).
-#   2. CAPEX and OPEX are computed with EXACTLY the scaling equations of the course workbook:
-#          cost = reference_cost * (size / reference_size) ^ coefficient
-#      All reference costs, reference sizes, coefficients, contingency and indirect %, are READ
-#      from the workbook, so the fixed course cells stay the single source of truth.
-#      Only the cells the course says can be changed (technology choices, distances) are
-#      set here (see SETTINGS below).
-#   3. Revenue. The base price X is one constant for the whole lifetime. Each hour is paid
-#          price_h = X * (alpha_h + 0.2 * firm_h)      alpha = 0.5 night / 1 day / 2 evening
-#      so annual revenue = X * E_w, where E_w is the tariff-weighted exported energy (MWh):
-#          E_w = sum_h ( grid_export_h * alpha_h + 0.2 * firm_bonus_power_h ) * dt
-#   4. Cash flows follow the NPV formula of the "Project Development" lecture (slide 46/49),
-#      but for the EQUITY holder, because the tender asks for an 8 % EQUITY IRR:
-#          t = 0 .. n_con-1            : - equity share of CAPEX
-#          t = n_con .. n_con+n_op-1   : X*E_w - OPEX - debt service
-#      Debt = 80 % of CAPEX, 5 % interest, interest during construction capitalised,
-#      repaid as a constant annuity. No taxes, no depreciation (tender rules).
-#   5. Because revenue is linear in X, equity NPV(X) = 0 has a closed-form solution:
-#          X = [ PV(equity CAPEX) + PV(OPEX + debt service + decommissioning) ] / PV(E_w)
-#      All discounting at the 8 % target equity IRR. The IRR is then recomputed from the
-#      cash flows as a check (it must come out as 8 %).
+# Steps:
+# 1. get the plant sizes from the scenario and from SAM (PV Wdc, power block, TES, receiver...)
+# 2. CAPEX and OPEX with the scaling of the course Excel:
+#        cost = ref_cost * (size / ref_size) ^ k
+#    the ref costs, sizes and k are read from the Excel, so if the Excel changes the model
+#    changes too. Only the technology cells and the distances are set by us (SETTINGS).
+# 3. revenue: every hour is paid X * (alpha + 0.2 if firm), alpha = 0.5 / 1 / 2
+#    so revenue per year = X * E_w with
+#        E_w = sum( grid_export * alpha + 0.2 * firm_power )
+# 4. cash flows for the equity investors (the tender asks 8% equity IRR), like the NPV
+#    formula in the project development lecture:
+#        construction years: - 20% of CAPEX
+#        operation years:    X*E_w - OPEX - debt payment
+#    debt = 80% of CAPEX at 5%, interest during construction added to the debt,
+#    paid back with constant yearly payments. No taxes / depreciation (tender).
+# 5. revenue is linear in X, so we can solve NPV = 0 directly:
+#        X = PV(equity investment + OPEX + debt payments) / PV(E_w)    (discounted at 8%)
+#    then we check that the IRR of the cash flows really gives 8%.
 
 import json
 import re
@@ -40,53 +32,49 @@ import openpyxl
 
 HOURS_PER_YEAR = 8760
 
-# ---------------------------------------------------------------------------------------------
-# SETTINGS: the "changeable" choices. Everything else comes from the two Excel files.
-# ---------------------------------------------------------------------------------------------
+# ----- SETTINGS (things we can change, the rest comes from the Excel files) -----
 
 SETTINGS = {
-    # CSP technology. The workbook notes say:
-    #   tower  -> BOP reference 74.8 MUSD, solar field reference 125 MUSD
-    #   trough -> BOP reference 90.2 MUSD, solar field reference 115 MUSD, receiver and tower = 0
+    # CSP technology (notes in the Excel):
+    # tower: BOP ref 74.8 MUSD, solar field ref 125 MUSD
+    # trough: BOP ref 90.2 MUSD, solar field ref 115 MUSD, no receiver and no tower
     "csp_technology": "tower",
 
-    # PV module technology (workbook note, USD/Wdc): poly 0.28, mono 0.33, thin_film 0.30
+    # PV module (USD/Wdc from the Excel): poly 0.28, mono 0.33, thin film 0.30
     "pv_module_tech": "mono",
 
-    # PV tracking: extra rack cost (USD/Wdc) and fixed O&M (% of PV direct CAPEX).
-    # fixed and single_axis come from the workbook (row 44 and OPEX G5/G6).
-    # two_axis is NOT in the workbook -> our assumption (lecture: +50 % cost vs fixed).
+    # tracking cost (USD/Wdc) and PV O&M (% of PV direct CAPEX)
+    # fixed and single axis are in the Excel (row 44, OPEX G5/G6)
+    # two axis is not in the Excel, so we assumed these values
     "two_axis_tracking_usd_per_wdc": 0.35,
     "two_axis_opex_pct_of_pv_capex": 2.5,
 
     # Construction: share of CAPEX spent in each construction year (must sum to 1)
-    "capex_split": None,            # None -> equal split over the construction years
+    "capex_split": None,            # None = same CAPEX every construction year
 
-    # Debt repayment period in years after COD. None -> whole operating lifetime.
-    # NOT given in the tender -> to confirm with the supervisor.
+    # years to pay back the debt after COD (None = whole lifetime, 30 y)
+    # not in the tender, asked Ana
     "debt_tenor_years": None,
 
-    # Annual insurance as a fraction of CAPEX, only used in the LCOE annualisation factor
+    # insurance as fraction of CAPEX per year (only for the LCOE)
     "insurance_fraction": 0.0,
 
-    # PV degradation per year applied to the PV part of the revenue (0 = not modelled)
+    # PV degradation per year (0 = not considered)
     "pv_degradation_per_year": 0.0,
 
-    # Fallback size estimates, only used when the CSP params file does not give the value.
-    # Ask the CSP team to add the SAM values to params_<run>.json instead (see README in reply).
+    # only used if SAM does not give these values (now it always does)
     "aperture_m2_per_mwt_receiver": 1900.0,   # SAM default tower: ~1.27 Mm2 for ~670 MWt
     "tower_height_ref_m": 193.0,               # SAM default tower height ...
     "tower_height_ref_aperture_m2": 1.27e6,    # ... for this heliostat area, h ~ sqrt(area)
     "csp_land_per_aperture": 5.0,              # site report: heliostat field ~5 x mirror area
-    # Same values as PV_LAND_M2_PER_MWDC in 3.1_scenario_runner.py (keep them equal, so mono and
-    # poly scenario pairs get the same PV land). Change both files together if needed.
+    # PV land (m2 per MWdc), same as in 3.1_scenario_runner.py, change both if needed
     "pv_land_m2_per_mwdc": {"fixed": 15000.0, "single_axis": 20000.0, "two_axis": 30000.0},
 
-    # Use the same input for the road distance as the other distances. In the course file the
-    # road scaling cell CAPEX!C59 is hard-coded to 2 km instead of linking to the input C18.
+    # in the course Excel the road (CAPEX C59) is always 2 km, it is not linked to the input
+    # distance C18. We use the input distance like for the other connections.
     "road_uses_input_distance": True,
 
-    # Sensitivity analysis switches (base case = these defaults). Used by sensitivity_analysis().
+    # for the sensitivity analysis (these are the base case values)
     "capex_factor": 1.0,            # multiplies total CAPEX
     "opex_factor": 1.0,             # multiplies annual OPEX
     "energy_factor": 1.0,           # multiplies all exported energy (and so the revenue)
@@ -102,18 +90,16 @@ CSP_TECH_REFERENCES = {               # (BOP ref MUSD, solar field ref MUSD)
 }
 
 
-# ---------------------------------------------------------------------------------------------
-# 1. Read the two Excel files
-# ---------------------------------------------------------------------------------------------
+# ----- 1. Read the two Excel files -----
 
 def _check_label(ws, cell, expected):
-    """Stop if the workbook layout changed, so we never read the wrong cell silently."""
+    """Check the label of a cell, in case someone changed the Excel layout."""
     text = str(ws[cell].value or "").strip().lower()
     if expected.lower() not in text:
         raise ValueError(f"{ws.title}!{cell} should contain '{expected}', found '{ws[cell].value}'")
 
 
-# CAPEX items: key -> (reference row, cost-model row, label to check)
+# CAPEX items: key: (reference row, cost-model row, label to check)
 CAPEX_ITEMS = {
     "csp_power_block":   (26, 50, "ST Installed Capacity"),
     "csp_bop":           (27, 51, "Balance of Plant"),
@@ -148,7 +134,7 @@ CAPEX_SCALING = {
 }
 PV_CAPEX_ITEMS = ["pv_modules", "pv_inverters", "pv_bos", "pv_tracking", "pv_land"]
 
-# OPEX items: key -> (reference row, cost-model row, scaling size)
+# OPEX items: key: (reference row, cost-model row, scaling size)
 OPEX_ITEMS = {
     "csp_admin":            (27, 50, "pb_gross_kw"),
     "csp_operations_labor": (28, 51, "pb_gross_kw"),
@@ -195,7 +181,7 @@ class _Value:
 
 
 def read_cost_workbook(cost_file):
-    """Read every reference value of the course CAPEX/OPEX workbook (values, not formulas)."""
+    """Read the reference values from the course CAPEX/OPEX Excel."""
     values = openpyxl.load_workbook(cost_file, data_only=True)
     formulas = openpyxl.load_workbook(cost_file)
     cap, opx, inp = (_Sheet(values[s], formulas[s]) for s in ("CAPEX", "OPEX", "INPUTS - SUMMARY"))
@@ -271,12 +257,10 @@ def read_constraints(constraints_file):
     return dict(zip(df["parameter_key"], df["value"]))
 
 
-# ---------------------------------------------------------------------------------------------
-# 2. Plant sizes for the cost model
-# ---------------------------------------------------------------------------------------------
+# ----- 2. Plant sizes for the cost model -----
 
 def plant_sizes(config, dispatch, csp_output, site, settings=SETTINGS):
-    """Translate the scenario + model outputs into the size parameters of the cost workbook."""
+    """Size of each cost item for this scenario (from config, SAM and dispatch)."""
     notes = []
     p = csp_output["parameters"]
     hourly = dispatch["hourly"]
@@ -340,9 +324,7 @@ def plant_sizes(config, dispatch, csp_output, site, settings=SETTINGS):
     return sizes, notes
 
 
-# ---------------------------------------------------------------------------------------------
-# 3. CAPEX and OPEX (same equations as the workbook)
-# ---------------------------------------------------------------------------------------------
+# ----- 3. CAPEX and OPEX (same equations as the workbook) -----
 
 def _scaled(ref_cost, size, ref_size, coeff):
     if size <= 0:
@@ -351,7 +333,7 @@ def _scaled(ref_cost, size, ref_size, coeff):
 
 
 def compute_capex(sizes, wb, tracking, settings=SETTINGS, apply_technology=True):
-    """Returns (DataFrame breakdown in USD, totals dict). Mirrors sheet CAPEX rows 50-78."""
+    """CAPEX of each item in USD + totals. Same as the CAPEX sheet, rows 50-78."""
     refs = {k: dict(v) for k, v in wb["capex"].items()}
 
     if apply_technology:
@@ -396,7 +378,7 @@ def compute_capex(sizes, wb, tracking, settings=SETTINGS, apply_technology=True)
 
 
 def compute_opex(sizes, wb, tracking, pv_direct_capex_usd, settings=SETTINGS):
-    """Annual OPEX in USD. Mirrors sheet OPEX rows 50-63."""
+    """OPEX per year in USD. Same as the OPEX sheet, rows 50-63."""
     rows = []
     for key, (_, _, scaling) in OPEX_ITEMS.items():
         r = wb["opex"][key]
@@ -412,9 +394,7 @@ def compute_opex(sizes, wb, tracking, pv_direct_capex_usd, settings=SETTINGS):
     return df, df["cost_usd"].sum()
 
 
-# ---------------------------------------------------------------------------------------------
-# 4. Revenue basis from the dispatch
-# ---------------------------------------------------------------------------------------------
+# ----- 4. Revenue basis from the dispatch -----
 
 def tariff_factors(local_hour, c):
     periods = [("night", c["night_start_hour"], c["night_end_hour"], c["night_price_factor"]),
@@ -429,7 +409,7 @@ def tariff_factors(local_hour, c):
 
 
 def energy_basis(hourly, c, dt=1.0):
-    """Annual exported and tariff-weighted energy, plus the shares needed for the bid table."""
+    """Exported energy, weighted energy E_w and the shares per tariff period."""
     scale = HOURS_PER_YEAR / len(hourly)
     alpha, period = tariff_factors(hourly["local_hour"].to_numpy(), c)
     grid = hourly["grid_export"].to_numpy() * dt
@@ -466,12 +446,10 @@ def energy_basis(hourly, c, dt=1.0):
     return out
 
 
-# ---------------------------------------------------------------------------------------------
-# 5. Financing, cash flows and X
-# ---------------------------------------------------------------------------------------------
+# ----- 5. Financing, cash flows and X -----
 
 def irr(cashflows, lo=-0.99, hi=1.0, tol=1e-10):
-    """IRR by bisection (no extra package needed)."""
+    """IRR with bisection."""
     cf = np.asarray(cashflows, dtype=float)
     t = np.arange(len(cf))
     npv = lambda r: np.sum(cf / (1 + r) ** t)
@@ -491,7 +469,7 @@ def irr(cashflows, lo=-0.99, hi=1.0, tol=1e-10):
 
 
 def cash_flows(X, capex, opex, energy, fin, settings=SETTINGS):
-    """Year-by-year table. t = 0 is the first construction year (lecture convention)."""
+    """Cash flows for every year. t = 0 is the first construction year (like in the lecture)."""
     n_con, n_op = fin["construction_years"], fin["lifetime_years"]
     n_dec = fin["decommissioning_years"]
     split = settings["capex_split"] or [1.0 / n_con] * n_con
@@ -556,11 +534,27 @@ def cash_flows(X, capex, opex, energy, fin, settings=SETTINGS):
 
 
 def solve_minimum_X(capex, opex, energy, fin, settings=SETTINGS):
-    """Closed form: equity NPV at the target IRR is linear in X -> X = -NPV(X=0) / PV(E_w)."""
+    """Minimum X: equity NPV at 8% is linear in X, so X = -NPV(X=0) / PV(E_w)."""
     r = fin["target_equity_irr"]
     cf0, _ = cash_flows(0.0, capex, opex, energy, fin, settings)
     disc = (1 + r) ** -cf0["t"].to_numpy()
     npv_without_revenue = np.sum(cf0["equity_cashflow_usd"].to_numpy() * disc)
+    pv_weighted_energy = np.sum(cf0["weighted_energy_mwh"].to_numpy() * disc)
+    return -npv_without_revenue / pv_weighted_energy
+
+
+def minimum_X_wacc(capex, opex, energy, fin, settings=SETTINGS):
+    """X with the method of lecture 09 (slide 47), to check our result.
+
+    Here debt and equity are not separated: the project cash flows are discounted at the
+    WACC (0.2*8% + 0.8*5% = 5.6%) and X is the price with NPV = 0.
+    It gives almost the same X as solve_minimum_X (about 0.4% lower). The difference is
+    because in our model the interest during construction is added to the debt.
+    """
+    wacc = fin["equity_share"] * fin["target_equity_irr"] + fin["debt_share"] * fin["debt_rate"]
+    cf0, _ = cash_flows(0.0, capex, opex, energy, fin, settings)
+    disc = (1 + wacc) ** -cf0["t"].to_numpy()
+    npv_without_revenue = np.sum(cf0["project_cashflow_usd"].to_numpy() * disc)
     pv_weighted_energy = np.sum(cf0["weighted_energy_mwh"].to_numpy() * disc)
     return -npv_without_revenue / pv_weighted_energy
 
@@ -572,9 +566,7 @@ def lcoe(capex, opex, annual_mwh, rate, n, insurance=0.0, decom=0.0):
     return (alpha * capex + opex + beta * decom) / annual_mwh
 
 
-# ---------------------------------------------------------------------------------------------
-# 6. Main entry point used by 3.1_scenario_runner.py
-# ---------------------------------------------------------------------------------------------
+# ----- 6. Main entry point used by 3.1_scenario_runner.py -----
 
 def financing_assumptions(c, wb):
     fin = dict(
@@ -594,7 +586,7 @@ def financing_assumptions(c, wb):
 
 def evaluate_finances(config, dispatch, csp_output, cost_file, constraints_file,
                       settings=None):
-    """Called by run_scenario(). Returns numeric KPIs (kept by run_batch) + detailed tables."""
+    """Main function, called by run_scenario(). Returns the KPIs and the tables."""
     settings = {**SETTINGS, **(settings or {})}
     module = module_tech_from_config(config["pv"])
     if module:                                   # mono/poly comparison scenarios
@@ -649,6 +641,7 @@ def evaluate_finances(config, dispatch, csp_output, cost_file, constraints_file,
         "minimum_X_usd_mwh": X,
         "bidding_price_x": X,                     # name used in 3_Scenarios_running.ipynb
         "minimum_X_usd_cents_kwh": X / 10,
+        "minimum_X_wacc_usd_mwh": minimum_X_wacc(capex, opex_total, energy, fin, settings),  # lecture check
         "equity_irr": eq_irr,
         "project_irr": proj_irr,
         "wacc": wacc,
@@ -668,7 +661,7 @@ def evaluate_finances(config, dispatch, csp_output, cost_file, constraints_file,
         "min_dscr": min_dscr,
         # energy / bid table
         **energy,
-        # detail (not numeric -> not stored in comparison.csv, but available in the result)
+        # details (not numbers, so not saved in comparison.csv)
         "plant_sizes": sizes,
         "capex_breakdown": capex_table,
         "opex_breakdown": opex_table,
@@ -677,12 +670,10 @@ def evaluate_finances(config, dispatch, csp_output, cost_file, constraints_file,
     }
 
 
-# ---------------------------------------------------------------------------------------------
-# 7. Optional: write the plant sizes into a COPY of the course workbook (for the report/check)
-# ---------------------------------------------------------------------------------------------
+# ----- 7. Optional: write the plant sizes into a COPY of the course workbook (for the report/check) -----
 
 def export_to_cost_workbook(sizes, cost_file, out_file, tracking, settings=SETTINGS):
-    """Fill the INPUTS sheet (and the technology cells the course allows to change) of a copy."""
+    """Write the sizes in a copy of the course Excel (to check the results in Excel)."""
     wb = openpyxl.load_workbook(cost_file)
     inp, cap, opx = wb["INPUTS - SUMMARY"], wb["CAPEX"], wb["OPEX"]
     cells = {"C4": "pb_gross_kw", "C5": "aperture_m2", "C6": "tes_mwht", "C7": "receiver_mwt",
@@ -707,12 +698,10 @@ def export_to_cost_workbook(sizes, cost_file, out_file, tracking, settings=SETTI
     return out_file
 
 
-# ---------------------------------------------------------------------------------------------
-# 8. Save the results of one scenario to an Excel file (summary, CAPEX, OPEX, cash flows)
-# ---------------------------------------------------------------------------------------------
+# ----- 8. Save the results of one scenario to an Excel file (summary, CAPEX, OPEX, cash flows) -----
 
 def save_results(financial, out_file):
-    """Write the output of evaluate_finances() to an .xlsx file with one sheet per table."""
+    """Save the results of evaluate_finances() in an Excel file (one sheet per table)."""
     summary = pd.DataFrame(
         [(k, v) for k, v in financial.items() if isinstance(v, (int, float, np.floating))],
         columns=["indicator", "value"])
@@ -728,9 +717,7 @@ def save_results(financial, out_file):
     return out_file
 
 
-# ---------------------------------------------------------------------------------------------
-# 9. Sensitivity analysis of X for one design (one input changed at a time)
-# ---------------------------------------------------------------------------------------------
+# ----- 9. Sensitivity analysis of X for one design (one input changed at a time) -----
 
 SENSITIVITY_CASES = [
     # (label, group, settings changed)
@@ -750,7 +737,7 @@ SENSITIVITY_CASES = [
 
 def sensitivity_analysis(config, dispatch, csp_output, cost_file, constraints_file,
                          settings=None, cases=SENSITIVITY_CASES):
-    """X, LCOE and minimum DSCR of the base design and of each case in `cases`."""
+    """X, LCOE and DSCR of the design when we change one input at a time."""
     settings = settings or {}
     base = evaluate_finances(config, dispatch, csp_output, cost_file, constraints_file, settings)
     rows = [dict(case="Base case", group="Base case", X_usd_mwh=base["minimum_X_usd_mwh"],
@@ -764,9 +751,7 @@ def sensitivity_analysis(config, dispatch, csp_output, cost_file, constraints_fi
     return pd.DataFrame(rows)
 
 
-# ---------------------------------------------------------------------------------------------
-# 10. Figures for the report (CAPEX breakdown, use of one year of revenue, sensitivity)
-# ---------------------------------------------------------------------------------------------
+# ----- 10. Figures for the report (CAPEX breakdown, use of one year of revenue, sensitivity) -----
 
 _LABELS = {
     "csp_receiver": ("Receiver", "CSP"), "csp_solar_field": ("Solar field (heliostats)", "CSP"),
@@ -792,7 +777,7 @@ _COLORS = {"CSP": "#2a78d6", "PV": "#eb6834", "Site infrastructure": "#1baf7a",
 
 
 def make_report_figures(financial, sensitivity, out_dir):
-    """Writes capex_breakdown, annual_cash_flow and sensitivity_tornado (.pdf and .png)."""
+    """Figures for the report: CAPEX breakdown, cash flow of year 1 and tornado."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -883,16 +868,13 @@ def make_report_figures(financial, sensitivity, out_dir):
     return out
 
 
-# ---------------------------------------------------------------------------------------------
-# 11. Work from saved scenario folders (no new SAM or dispatch run needed)
-# ---------------------------------------------------------------------------------------------
-# The CAPEX/OPEX inputs (e.g. the site distances in the cost workbook) do not change the
-# dispatch. So when only an economic input changes, the finances can be recalculated from the
-# folders written by 3.1_scenario_runner.py (config.json, dispatch_hourly.csv(.gz) and
-# financial_summary.json, which keeps the SAM design values in "csp_parameters").
+# ----- 11. Recalculate from the saved scenario folders -----
+# If we only change something in the costs (e.g. the distances in the Excel) the dispatch
+# stays the same, so we don't need to run SAM and the dispatch again. We just read the
+# folders saved by 3.1_scenario_runner.py and redo the finances.
 
 def load_saved_scenario(folder):
-    """Rebuild (config, dispatch, csp_output) of one saved scenario folder."""
+    """Read config, dispatch and CSP parameters from a saved scenario folder."""
     folder = Path(folder)
     config = json.loads((folder / "config.json").read_text())
     hourly_file = next(f for f in (folder / "dispatch_hourly.csv.gz", folder / "dispatch_hourly.csv")
@@ -904,11 +886,10 @@ def load_saved_scenario(folder):
 
 
 def recompute_saved_scenarios(output_dirs, cost_file, constraints_file, settings=None, out_file=None):
-    """Recalculate the finances of every saved scenario with the current cost workbook.
+    """Redo the finances of all saved scenarios with the current cost Excel.
 
-    output_dirs: list of run folders, e.g. ["Outputs/annual_92_scenarios",
-                 "Outputs/annual_remaining_S032_S092"]. When a scenario appears in more than
-                 one folder, the most recent run is used. Returns one row per scenario (sorted by X).
+    output_dirs = list of folders with the runs. If a scenario is in more than one
+    folder we use the newest one. Returns a table sorted by X.
     """
     found = {}
     for d in output_dirs:
@@ -938,11 +919,8 @@ def recompute_saved_scenarios(output_dirs, cost_file, constraints_file, settings
 
 
 def make_scenarios_figure(comparison, out_dir, selected=None, y_max=None):
-    """X of all scenarios against their annual exported energy, with the Pareto front.
-
-    comparison: table with the columns financial_minimum_X_usd_mwh, financial_total_export_mwh
-                (or total_export_mwh) and group, e.g. from recompute_saved_scenarios().
-    selected:   scenario_id to highlight (default: the one with the lowest X).
+    """Plot X of all scenarios vs exported energy, with the Pareto front.
+    selected = scenario to highlight (default: lowest X).
     """
     import matplotlib
     matplotlib.use("Agg")
@@ -995,13 +973,8 @@ def make_scenarios_figure(comparison, out_dir, selected=None, y_max=None):
 
 def report_outputs(output_dirs, cost_file, constraints_file, out_dir="Outputs/report_economics",
                    selected=None, settings=None):
-    """Everything the economic chapter needs, in one call.
-
-    1. recalculates all saved scenarios with the current cost workbook -> scenarios_X.csv
-    2. takes the scenario with the lowest X (or `selected`) and writes financial_results.xlsx
-       and sensitivity.xlsx
-    3. draws capex_breakdown, annual_cash_flow, sensitivity_tornado and scenarios_pareto
-       (.pdf for Overleaf, .png for a quick look) in out_dir/figures
+    """Makes everything for the economic part of the report:
+    scenarios_X.csv, financial_results.xlsx, sensitivity.xlsx and the 4 figures.
     """
     out = Path(out_dir); out.mkdir(parents=True, exist_ok=True)
     table = recompute_saved_scenarios(output_dirs, cost_file, constraints_file, settings,
@@ -1015,6 +988,7 @@ def report_outputs(output_dirs, cost_file, constraints_file, out_dir="Outputs/re
     sens.to_excel(out / "sensitivity.xlsx", index=False)
     make_report_figures(fin, sens, out / "figures")
     make_scenarios_figure(table, out / "figures", selected)
-    print(f"Selected {selected}: X = {fin['minimum_X_usd_mwh']:.2f} USD/MWh, "
+    print(f"Selected {selected}: X = {fin['minimum_X_usd_mwh']:.2f} USD/MWh "
+          f"(lecture WACC method: {fin['minimum_X_wacc_usd_mwh']:.2f}), "
           f"CAPEX = {fin['total_capex_usd'] / 1e6:.1f} MUSD -> results in {out}")
     return fin, sens, table
