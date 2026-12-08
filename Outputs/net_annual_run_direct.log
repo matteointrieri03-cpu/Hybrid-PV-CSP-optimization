@@ -1,0 +1,721 @@
+[1/92] START S001
+CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
+CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
+
+SAM design parasitic loads:
+W_dot_cycle_cooling_des: 1.1550817475016217
+W_dot_cycle_pump_des: 0.10873763557700433
+W_dot_rec_pump_des: 0.6048642457413234
+W_dot_bop_design: 0.0
+W_dot_fixed: 0.13749999999999998
+W_dot_col_tracking_des: 0.101255
+CSP gross-to-net factor: 0.9326 (93.26%)
+Reference operating hours: 4012
+Equivalent net cycle efficiency: 0.2848
+
+Observed gross-to-net factor: 0.9326
+Equivalent gross-to-net percentage: 93.26%
+  beam                     : 4270 positive hours
+  eta_field                : 3142 positive hours
+  is_field_tracking_final  : 3126 positive hours
+  Q_thermal                : 3038 positive hours
+Optimal solution found!
+Objective value: 271,810.76
+NET CHECK: factor=0.932594, eta_gross=0.305342, maximum net-power mismatch=8.88e-14 MW
+[1/92] DONE S001 X=92.921 USD/MWh, factor=0.93259, duration=89.84s
+[2/92] START S002
+CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
+CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
+
+SAM design parasitic loads:
+W_dot_cycle_cooling_des: 1.1550817475016217
+W_dot_cycle_pump_des: 0.10873763557700433
+W_dot_rec_pump_des: 0.6048642457413234
+W_dot_bop_design: 0.0
+W_dot_fixed: 0.13749999999999998
+W_dot_col_tracking_des: 0.101255
+CSP gross-to-net factor: 0.9326 (93.26%)
+Reference operating hours: 4012
+Equivalent net cycle efficiency: 0.2848
+
+Observed gross-to-net factor: 0.9326
+Equivalent gross-to-net percentage: 93.26%
+  beam                     : 4270 positive hours
+  eta_field                : 3142 positive hours
+  is_field_tracking_final  : 3126 positive hours
+  Q_thermal                : 3038 positive hours
+Optimal solution found!
+Objective value: 223,220.03
+NET CHECK: factor=0.932594, eta_gross=0.305342, maximum net-power mismatch=2.83e-08 MW
+[2/92] DONE S002 X=103.321 USD/MWh, factor=0.93259, duration=219.31s
+[3/92] START S003
+CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
+CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
+
+SAM design parasitic loads:
+W_dot_cycle_cooling_des: 1.1550817475016217
+W_dot_cycle_pump_des: 0.10873763557700433
+W_dot_rec_pump_des: 0.6048642457413234
+W_dot_bop_design: 0.0
+W_dot_fixed: 0.13749999999999998
+W_dot_col_tracking_des: 0.101255
+CSP gross-to-net factor: 0.9326 (93.26%)
+Reference operating hours: 4012
+Equivalent net cycle efficiency: 0.2848
+
+Observed gross-to-net factor: 0.9326
+Equivalent gross-to-net percentage: 93.26%
+  beam                     : 4270 positive hours
+  eta_field                : 3142 positive hours
+  is_field_tracking_final  : 3126 positive hours
+  Q_thermal                : 3038 positive hours
+Optimal solution found!
+Objective value: 247,751.49
+NET CHECK: factor=0.932594, eta_gross=0.305342, maximum net-power mismatch=7.11e-15 MW
+[3/92] DONE S003 X=97.518 USD/MWh, factor=0.93259, duration=261.11s
+[4/92] START S004
+CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
+CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
+
+SAM design parasitic loads:
+W_dot_cycle_cooling_des: 1.1550817475016217
+W_dot_cycle_pump_des: 0.10873763557700433
+W_dot_rec_pump_des: 0.6048642457413234
+W_dot_bop_design: 0.0
+W_dot_fixed: 0.13749999999999998
+W_dot_col_tracking_des: 0.101255
+CSP gross-to-net factor: 0.9326 (93.26%)
+Reference operating hours: 4012
+Equivalent net cycle efficiency: 0.2848
+
+Observed gross-to-net factor: 0.9326
+Equivalent gross-to-net percentage: 93.26%
+  beam                     : 4270 positive hours
+  eta_field                : 3142 positive hours
+  is_field_tracking_final  : 3126 positive hours
+  Q_thermal                : 3038 positive hours
+Optimal solution found!
+Objective value: 286,194.21
+NET CHECK: factor=0.932594, eta_gross=0.305342, maximum net-power mismatch=7.11e-15 MW
+[4/92] DONE S004 X=92.001 USD/MWh, factor=0.93259, duration=443.61s
+[5/92] START S005
+CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
+CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
+
+SAM design parasitic loads:
+W_dot_cycle_cooling_des: 1.1550817475016217
+W_dot_cycle_pump_des: 0.10873763557700433
+W_dot_rec_pump_des: 0.6048642457413234
+W_dot_bop_design: 0.0
+W_dot_fixed: 0.13749999999999998
+W_dot_col_tracking_des: 0.101255
+CSP gross-to-net factor: 0.9326 (93.26%)
+Reference operating hours: 4012
+Equivalent net cycle efficiency: 0.2848
+
+Observed gross-to-net factor: 0.9326
+Equivalent gross-to-net percentage: 93.26%
+  beam                     : 4270 positive hours
+  eta_field                : 3142 positive hours
+  is_field_tracking_final  : 3126 positive hours
+  Q_thermal                : 3038 positive hours
+Optimal solution found!
+Objective value: 287,963.11
+NET CHECK: factor=0.932594, eta_gross=0.305342, maximum net-power mismatch=1.78e-14 MW
+[5/92] DONE S005 X=95.302 USD/MWh, factor=0.93259, duration=147.5s
+[6/92] START S006
+CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
+CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
+
+SAM design parasitic loads:
+W_dot_cycle_cooling_des: 1.1550817475016217
+W_dot_cycle_pump_des: 0.10873763557700433
+W_dot_rec_pump_des: 0.6048642457413234
+W_dot_bop_design: 0.0
+W_dot_fixed: 0.13749999999999998
+W_dot_col_tracking_des: 0.101255
+CSP gross-to-net factor: 0.9326 (93.26%)
+Reference operating hours: 4012
+Equivalent net cycle efficiency: 0.2848
+
+Observed gross-to-net factor: 0.9326
+Equivalent gross-to-net percentage: 93.26%
+  beam                     : 4270 positive hours
+  eta_field                : 3142 positive hours
+  is_field_tracking_final  : 3126 positive hours
+  Q_thermal                : 3038 positive hours
+Optimal solution found!
+Objective value: 289,283.40
+NET CHECK: factor=0.932594, eta_gross=0.305342, maximum net-power mismatch=1.06e-11 MW
+[6/92] DONE S006 X=98.412 USD/MWh, factor=0.93259, duration=133.16s
+[7/92] START S007
+CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
+CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
+
+SAM design parasitic loads:
+W_dot_cycle_cooling_des: 1.1550817475016217
+W_dot_cycle_pump_des: 0.10873763557700433
+W_dot_rec_pump_des: 0.6048642457413234
+W_dot_bop_design: 0.0
+W_dot_fixed: 0.13749999999999998
+W_dot_col_tracking_des: 0.101255
+CSP gross-to-net factor: 0.9326 (93.26%)
+Reference operating hours: 4012
+Equivalent net cycle efficiency: 0.2848
+
+Observed gross-to-net factor: 0.9326
+Equivalent gross-to-net percentage: 93.26%
+  beam                     : 4270 positive hours
+  eta_field                : 3142 positive hours
+  is_field_tracking_final  : 3126 positive hours
+  Q_thermal                : 3038 positive hours
+Optimal solution found!
+Objective value: 290,696.39
+NET CHECK: factor=0.932594, eta_gross=0.305342, maximum net-power mismatch=9.4e-13 MW
+[7/92] DONE S007 X=101.664 USD/MWh, factor=0.93259, duration=109.32s
+[8/92] START S008
+CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
+CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
+
+SAM design parasitic loads:
+W_dot_cycle_cooling_des: 0.5921532820839
+W_dot_cycle_pump_des: 0.05200417108317976
+W_dot_rec_pump_des: 0.20027530686258538
+W_dot_bop_design: 0.0
+W_dot_fixed: 0.05499999999999999
+W_dot_col_tracking_des: 0.047244999999999995
+CSP gross-to-net factor: 0.9187 (91.87%)
+Reference operating hours: 3996
+Equivalent net cycle efficiency: 0.2346
+
+Observed gross-to-net factor: 0.9187
+Equivalent gross-to-net percentage: 91.87%
+  beam                     : 4270 positive hours
+  eta_field                : 3112 positive hours
+  is_field_tracking_final  : 3093 positive hours
+  Q_thermal                : 3027 positive hours
+Optimal solution found!
+Objective value: 114,509.95
+NET CHECK: factor=0.918726, eta_gross=0.255380, maximum net-power mismatch=2.31e-14 MW
+[8/92] DONE S008 X=151.092 USD/MWh, factor=0.91873, duration=127.48s
+[9/92] START S009
+CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
+CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
+
+SAM design parasitic loads:
+W_dot_cycle_cooling_des: 0.7975474683201283
+W_dot_cycle_pump_des: 0.07207616020098798
+W_dot_rec_pump_des: 0.3177107061158213
+W_dot_bop_design: 0.0
+W_dot_fixed: 0.08249999999999999
+W_dot_col_tracking_des: 0.06671500000000001
+CSP gross-to-net factor: 0.9256 (92.56%)
+Reference operating hours: 3994
+Equivalent net cycle efficiency: 0.2558
+
+Observed gross-to-net factor: 0.9256
+Equivalent gross-to-net percentage: 92.56%
+  beam                     : 4270 positive hours
+  eta_field                : 3127 positive hours
+  is_field_tracking_final  : 3111 positive hours
+  Q_thermal                : 3033 positive hours
+Optimal solution found!
+Objective value: 171,557.92
+NET CHECK: factor=0.925640, eta_gross=0.276392, maximum net-power mismatch=1.92e-12 MW
+[9/92] DONE S009 X=115.301 USD/MWh, factor=0.92564, duration=976.77s
+[10/92] START S010
+CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
+CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
+
+SAM design parasitic loads:
+W_dot_cycle_cooling_des: 0.9832261008459864
+W_dot_cycle_pump_des: 0.0908588686657611
+W_dot_rec_pump_des: 0.4901703087845165
+W_dot_bop_design: 0.0
+W_dot_fixed: 0.10999999999999999
+W_dot_col_tracking_des: 0.08261
+CSP gross-to-net factor: 0.9291 (92.91%)
+Reference operating hours: 4023
+Equivalent net cycle efficiency: 0.2716
+
+Observed gross-to-net factor: 0.9291
+Equivalent gross-to-net percentage: 92.91%
+  beam                     : 4270 positive hours
+  eta_field                : 3128 positive hours
+  is_field_tracking_final  : 3112 positive hours
+  Q_thermal                : 3035 positive hours
+Optimal solution found!
+Objective value: 212,741.24
+NET CHECK: factor=0.929079, eta_gross=0.292340, maximum net-power mismatch=3.55e-15 MW
+[10/92] DONE S010 X=103.649 USD/MWh, factor=0.92908, duration=261.21s
+[11/92] START S011
+CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
+CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
+
+SAM design parasitic loads:
+W_dot_cycle_cooling_des: 1.3164036819620415
+W_dot_cycle_pump_des: 0.12592755998666527
+W_dot_rec_pump_des: 0.7859033568718271
+W_dot_bop_design: 0.0
+W_dot_fixed: 0.16499999999999998
+W_dot_col_tracking_des: 0.1166
+CSP gross-to-net factor: 0.9344 (93.44%)
+Reference operating hours: 4009
+Equivalent net cycle efficiency: 0.2956
+
+Observed gross-to-net factor: 0.9344
+Equivalent gross-to-net percentage: 93.44%
+  beam                     : 4270 positive hours
+  eta_field                : 3149 positive hours
+  is_field_tracking_final  : 3131 positive hours
+  Q_thermal                : 3038 positive hours
+Optimal solution found!
+Objective value: 282,565.33
+NET CHECK: factor=0.934369, eta_gross=0.316393, maximum net-power mismatch=9.69e-07 MW
+[11/92] DONE S011 X=92.428 USD/MWh, factor=0.93437, duration=96.84s
+[12/92] START S012
+CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
+CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
+
+SAM design parasitic loads:
+W_dot_cycle_cooling_des: 1.4692772579894333
+W_dot_cycle_pump_des: 0.1425650117020453
+W_dot_rec_pump_des: 1.0180221317909306
+W_dot_bop_design: 0.0
+W_dot_fixed: 0.19249999999999998
+W_dot_col_tracking_des: 0.13024000000000002
+CSP gross-to-net factor: 0.9353 (93.53%)
+Reference operating hours: 4032
+Equivalent net cycle efficiency: 0.3050
+
+Observed gross-to-net factor: 0.9353
+Equivalent gross-to-net percentage: 93.53%
+  beam                     : 4270 positive hours
+  eta_field                : 3145 positive hours
+  is_field_tracking_final  : 3127 positive hours
+  Q_thermal                : 3038 positive hours
+Optimal solution found!
+Objective value: 319,897.24
+NET CHECK: factor=0.935315, eta_gross=0.326047, maximum net-power mismatch=8.31e-13 MW
+[12/92] DONE S012 X=87.544 USD/MWh, factor=0.93531, duration=287.06s
+[13/92] START S013
+CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
+CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
+
+SAM design parasitic loads:
+W_dot_cycle_cooling_des: 1.615135316379358
+W_dot_cycle_pump_des: 0.15874369004012706
+W_dot_rec_pump_des: 1.1117420599440455
+W_dot_bop_design: 0.0
+W_dot_fixed: 0.21999999999999997
+W_dot_col_tracking_des: 0.14899500000000002
+CSP gross-to-net factor: 0.9376 (93.76%)
+Reference operating hours: 4019
+Equivalent net cycle efficiency: 0.3138
+
+Observed gross-to-net factor: 0.9376
+Equivalent gross-to-net percentage: 93.76%
+  beam                     : 4270 positive hours
+  eta_field                : 3153 positive hours
+  is_field_tracking_final  : 3134 positive hours
+  Q_thermal                : 3040 positive hours
+Optimal solution found!
+Objective value: 351,275.73
+NET CHECK: factor=0.937647, eta_gross=0.334649, maximum net-power mismatch=9.2e-07 MW
+[13/92] DONE S013 X=85.146 USD/MWh, factor=0.93765, duration=93.82s
+[14/92] START S014
+CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
+CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
+
+SAM design parasitic loads:
+W_dot_cycle_cooling_des: 1.7550189007657677
+W_dot_cycle_pump_des: 0.17453167309985393
+W_dot_rec_pump_des: 1.2740957750670536
+W_dot_bop_design: 0.0
+W_dot_fixed: 0.2475
+W_dot_col_tracking_des: 0.14173500000000003
+CSP gross-to-net factor: 0.9363 (93.63%)
+Reference operating hours: 3304
+Equivalent net cycle efficiency: 0.3206
+
+Observed gross-to-net factor: 0.9363
+Equivalent gross-to-net percentage: 93.63%
+  beam                     : 4270 positive hours
+  eta_field                : 3131 positive hours
+  is_field_tracking_final  : 3109 positive hours
+  Q_thermal                : 2967 positive hours
+Optimal solution found!
+Objective value: 349,994.36
+NET CHECK: factor=0.936261, eta_gross=0.342424, maximum net-power mismatch=7.97e-07 MW
+[14/92] DONE S014 X=87.039 USD/MWh, factor=0.93626, duration=126.68s
+[15/92] START S015
+CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
+CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
+
+SAM design parasitic loads:
+W_dot_cycle_cooling_des: 1.1550817475016217
+W_dot_cycle_pump_des: 0.10873763557700433
+W_dot_rec_pump_des: 0.6048642457413234
+W_dot_bop_design: 0.0
+W_dot_fixed: 0.13749999999999998
+W_dot_col_tracking_des: 0.101255
+CSP gross-to-net factor: 0.9326 (93.26%)
+Reference operating hours: 4012
+Equivalent net cycle efficiency: 0.2848
+
+Observed gross-to-net factor: 0.9326
+Equivalent gross-to-net percentage: 93.26%
+  beam                     : 4270 positive hours
+  eta_field                : 3142 positive hours
+  is_field_tracking_final  : 3126 positive hours
+  Q_thermal                : 3038 positive hours
+Optimal solution found!
+Objective value: 272,610.91
+NET CHECK: factor=0.932594, eta_gross=0.305342, maximum net-power mismatch=2.77e-13 MW
+[15/92] DONE S015 X=92.647 USD/MWh, factor=0.93259, duration=88.4s
+[16/92] START S016
+CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
+CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
+
+SAM design parasitic loads:
+W_dot_cycle_cooling_des: 1.1550817475016217
+W_dot_cycle_pump_des: 0.10873763557700433
+W_dot_rec_pump_des: 0.6048642457413234
+W_dot_bop_design: 0.0
+W_dot_fixed: 0.13749999999999998
+W_dot_col_tracking_des: 0.101255
+CSP gross-to-net factor: 0.9326 (93.26%)
+Reference operating hours: 4012
+Equivalent net cycle efficiency: 0.2848
+
+Observed gross-to-net factor: 0.9326
+Equivalent gross-to-net percentage: 93.26%
+  beam                     : 4270 positive hours
+  eta_field                : 3142 positive hours
+  is_field_tracking_final  : 3126 positive hours
+  Q_thermal                : 3038 positive hours
+Optimal solution found!
+Objective value: 272,400.17
+NET CHECK: factor=0.932594, eta_gross=0.305342, maximum net-power mismatch=6.28e-07 MW
+[16/92] DONE S016 X=92.719 USD/MWh, factor=0.93259, duration=83.97s
+[17/92] START S017
+CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
+CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
+
+SAM design parasitic loads:
+W_dot_cycle_cooling_des: 1.1550817475016217
+W_dot_cycle_pump_des: 0.10873763557700433
+W_dot_rec_pump_des: 0.6048642457413234
+W_dot_bop_design: 0.0
+W_dot_fixed: 0.13749999999999998
+W_dot_col_tracking_des: 0.101255
+CSP gross-to-net factor: 0.9326 (93.26%)
+Reference operating hours: 4012
+Equivalent net cycle efficiency: 0.2848
+
+Observed gross-to-net factor: 0.9326
+Equivalent gross-to-net percentage: 93.26%
+  beam                     : 4270 positive hours
+  eta_field                : 3142 positive hours
+  is_field_tracking_final  : 3126 positive hours
+  Q_thermal                : 3038 positive hours
+Optimal solution found!
+Objective value: 272,047.23
+NET CHECK: factor=0.932594, eta_gross=0.305342, maximum net-power mismatch=7.11e-15 MW
+[17/92] DONE S017 X=92.840 USD/MWh, factor=0.93259, duration=265.24s
+[18/92] START S018
+CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
+CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
+
+SAM design parasitic loads:
+W_dot_cycle_cooling_des: 1.1550817475016217
+W_dot_cycle_pump_des: 0.10873763557700433
+W_dot_rec_pump_des: 0.6048642457413234
+W_dot_bop_design: 0.0
+W_dot_fixed: 0.13749999999999998
+W_dot_col_tracking_des: 0.101255
+CSP gross-to-net factor: 0.9326 (93.26%)
+Reference operating hours: 4012
+Equivalent net cycle efficiency: 0.2848
+
+Observed gross-to-net factor: 0.9326
+Equivalent gross-to-net percentage: 93.26%
+  beam                     : 4270 positive hours
+  eta_field                : 3142 positive hours
+  is_field_tracking_final  : 3126 positive hours
+  Q_thermal                : 3038 positive hours
+Optimal solution found!
+Objective value: 270,318.46
+NET CHECK: factor=0.932594, eta_gross=0.305342, maximum net-power mismatch=7.11e-13 MW
+[18/92] DONE S018 X=93.435 USD/MWh, factor=0.93259, duration=292.02s
+[19/92] START S019
+CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
+CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
+
+SAM design parasitic loads:
+W_dot_cycle_cooling_des: 1.1550817475016217
+W_dot_cycle_pump_des: 0.10873763557700433
+W_dot_rec_pump_des: 0.6048642457413234
+W_dot_bop_design: 0.0
+W_dot_fixed: 0.13749999999999998
+W_dot_col_tracking_des: 0.101255
+CSP gross-to-net factor: 0.9326 (93.26%)
+Reference operating hours: 4012
+Equivalent net cycle efficiency: 0.2848
+
+Observed gross-to-net factor: 0.9326
+Equivalent gross-to-net percentage: 93.26%
+  beam                     : 4270 positive hours
+  eta_field                : 3142 positive hours
+  is_field_tracking_final  : 3126 positive hours
+  Q_thermal                : 3038 positive hours
+Optimal solution found!
+Objective value: 254,480.20
+NET CHECK: factor=0.932594, eta_gross=0.305342, maximum net-power mismatch=7.83e-07 MW
+[19/92] DONE S019 X=94.622 USD/MWh, factor=0.93259, duration=239.53s
+[20/92] START S020
+CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
+CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
+
+SAM design parasitic loads:
+W_dot_cycle_cooling_des: 1.1550817475016217
+W_dot_cycle_pump_des: 0.10873763557700433
+W_dot_rec_pump_des: 0.6048642457413234
+W_dot_bop_design: 0.0
+W_dot_fixed: 0.13749999999999998
+W_dot_col_tracking_des: 0.101255
+CSP gross-to-net factor: 0.9326 (93.26%)
+Reference operating hours: 4012
+Equivalent net cycle efficiency: 0.2848
+
+Observed gross-to-net factor: 0.9326
+Equivalent gross-to-net percentage: 93.26%
+  beam                     : 4270 positive hours
+  eta_field                : 3142 positive hours
+  is_field_tracking_final  : 3126 positive hours
+  Q_thermal                : 3038 positive hours
+Optimal solution found!
+Objective value: 287,771.11
+NET CHECK: factor=0.932594, eta_gross=0.305342, maximum net-power mismatch=8.81e-07 MW
+[20/92] DONE S020 X=91.624 USD/MWh, factor=0.93259, duration=1113.98s
+[21/92] START S021
+CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
+CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
+
+SAM design parasitic loads:
+W_dot_cycle_cooling_des: 1.1550817475016217
+W_dot_cycle_pump_des: 0.10873763557700433
+W_dot_rec_pump_des: 0.20395918776251484
+W_dot_bop_design: 0.0
+W_dot_fixed: 0.13749999999999998
+W_dot_col_tracking_des: 0.04983
+CSP gross-to-net factor: 0.8890 (88.90%)
+Reference operating hours: 2058
+Equivalent net cycle efficiency: 0.2715
+
+Observed gross-to-net factor: 0.8890
+Equivalent gross-to-net percentage: 88.90%
+  beam                     : 4270 positive hours
+  eta_field                : 3135 positive hours
+  is_field_tracking_final  : 3120 positive hours
+  Q_thermal                : 3030 positive hours
+Optimal solution found!
+Objective value: 197,285.68
+NET CHECK: factor=0.889016, eta_gross=0.305342, maximum net-power mismatch=4.44e-13 MW
+[21/92] DONE S021 X=111.578 USD/MWh, factor=0.88902, duration=441.43s
+[22/92] START S022
+CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
+CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
+
+SAM design parasitic loads:
+W_dot_cycle_cooling_des: 1.1550817475016217
+W_dot_cycle_pump_des: 0.10873763557700433
+W_dot_rec_pump_des: 0.3973237036433267
+W_dot_bop_design: 0.0
+W_dot_fixed: 0.13749999999999998
+W_dot_col_tracking_des: 0.07436
+CSP gross-to-net factor: 0.9252 (92.52%)
+Reference operating hours: 2965
+Equivalent net cycle efficiency: 0.2825
+
+Observed gross-to-net factor: 0.9252
+Equivalent gross-to-net percentage: 92.52%
+  beam                     : 4270 positive hours
+  eta_field                : 3136 positive hours
+  is_field_tracking_final  : 3119 positive hours
+  Q_thermal                : 3033 positive hours
+Optimal solution found!
+Objective value: 240,942.66
+NET CHECK: factor=0.925187, eta_gross=0.305342, maximum net-power mismatch=1.37e-13 MW
+[22/92] DONE S022 X=98.322 USD/MWh, factor=0.92519, duration=158.74s
+[23/92] START S023
+CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
+CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
+
+SAM design parasitic loads:
+W_dot_cycle_cooling_des: 1.1550817475016217
+W_dot_cycle_pump_des: 0.10873763557700433
+W_dot_rec_pump_des: 0.9024231064801378
+W_dot_bop_design: 0.0
+W_dot_fixed: 0.13749999999999998
+W_dot_col_tracking_des: 0.124465
+CSP gross-to-net factor: 0.9331 (93.31%)
+Reference operating hours: 5105
+Equivalent net cycle efficiency: 0.2849
+
+Observed gross-to-net factor: 0.9331
+Equivalent gross-to-net percentage: 93.31%
+  beam                     : 4270 positive hours
+  eta_field                : 3142 positive hours
+  is_field_tracking_final  : 3125 positive hours
+  Q_thermal                : 3040 positive hours
+Optimal solution found!
+Objective value: 286,390.56
+NET CHECK: factor=0.933146, eta_gross=0.305342, maximum net-power mismatch=1.35e-13 MW
+[23/92] DONE S023 X=93.151 USD/MWh, factor=0.93315, duration=901.92s
+[24/92] START S024
+CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
+CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
+
+SAM design parasitic loads:
+W_dot_cycle_cooling_des: 1.1550817475016217
+W_dot_cycle_pump_des: 0.10873763557700433
+W_dot_rec_pump_des: 0.6048642457413234
+W_dot_bop_design: 0.0
+W_dot_fixed: 0.13749999999999998
+W_dot_col_tracking_des: 0.101255
+CSP gross-to-net factor: 0.9326 (93.26%)
+Reference operating hours: 4012
+Equivalent net cycle efficiency: 0.2848
+
+Observed gross-to-net factor: 0.9326
+Equivalent gross-to-net percentage: 93.26%
+  beam                     : 4270 positive hours
+  eta_field                : 3142 positive hours
+  is_field_tracking_final  : 3126 positive hours
+  Q_thermal                : 3038 positive hours
+Optimal solution found!
+Objective value: 167,856.20
+NET CHECK: factor=0.932594, eta_gross=0.305342, maximum net-power mismatch=9.7e-13 MW
+[24/92] DONE S024 X=145.498 USD/MWh, factor=0.93259, duration=63.35s
+[25/92] START S025
+CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
+CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
+
+SAM design parasitic loads:
+W_dot_cycle_cooling_des: 1.1550817475016217
+W_dot_cycle_pump_des: 0.10873763557700433
+W_dot_rec_pump_des: 0.6048642457413234
+W_dot_bop_design: 0.0
+W_dot_fixed: 0.13749999999999998
+W_dot_col_tracking_des: 0.101255
+CSP gross-to-net factor: 0.9326 (93.26%)
+Reference operating hours: 4012
+Equivalent net cycle efficiency: 0.2848
+
+Observed gross-to-net factor: 0.9326
+Equivalent gross-to-net percentage: 93.26%
+  beam                     : 4270 positive hours
+  eta_field                : 3142 positive hours
+  is_field_tracking_final  : 3126 positive hours
+  Q_thermal                : 3038 positive hours
+Optimal solution found!
+Objective value: 274,085.08
+NET CHECK: factor=0.932594, eta_gross=0.305342, maximum net-power mismatch=1.71e-13 MW
+[25/92] DONE S025 X=94.587 USD/MWh, factor=0.93259, duration=84.02s
+[26/92] START S026
+CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
+CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
+
+SAM design parasitic loads:
+W_dot_cycle_cooling_des: 1.1550817475016217
+W_dot_cycle_pump_des: 0.10873763557700433
+W_dot_rec_pump_des: 0.6048642457413234
+W_dot_bop_design: 0.0
+W_dot_fixed: 0.13749999999999998
+W_dot_col_tracking_des: 0.101255
+CSP gross-to-net factor: 0.9326 (93.26%)
+Reference operating hours: 4012
+Equivalent net cycle efficiency: 0.2848
+
+Observed gross-to-net factor: 0.9326
+Equivalent gross-to-net percentage: 93.26%
+  beam                     : 4270 positive hours
+  eta_field                : 3142 positive hours
+  is_field_tracking_final  : 3126 positive hours
+  Q_thermal                : 3038 positive hours
+Optimal solution found!
+Objective value: 275,055.67
+NET CHECK: factor=0.932594, eta_gross=0.305342, maximum net-power mismatch=2.02e-11 MW
+[26/92] DONE S026 X=96.519 USD/MWh, factor=0.93259, duration=102.66s
+[27/92] START S027
+CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
+CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
+
+SAM design parasitic loads:
+W_dot_cycle_cooling_des: 1.1550817475016217
+W_dot_cycle_pump_des: 0.10873763557700433
+W_dot_rec_pump_des: 0.6048642457413234
+W_dot_bop_design: 0.0
+W_dot_fixed: 0.13749999999999998
+W_dot_col_tracking_des: 0.101255
+CSP gross-to-net factor: 0.9326 (93.26%)
+Reference operating hours: 4012
+Equivalent net cycle efficiency: 0.2848
+
+Observed gross-to-net factor: 0.9326
+Equivalent gross-to-net percentage: 93.26%
+  beam                     : 4270 positive hours
+  eta_field                : 3142 positive hours
+  is_field_tracking_final  : 3126 positive hours
+  Q_thermal                : 3038 positive hours
+Optimal solution found!
+Objective value: 275,596.69
+NET CHECK: factor=0.932594, eta_gross=0.305342, maximum net-power mismatch=1.42e-14 MW
+[27/92] DONE S027 X=93.237 USD/MWh, factor=0.93259, duration=304.89s
+[28/92] START S028
+CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
+CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
+
+SAM design parasitic loads:
+W_dot_cycle_cooling_des: 1.1550817475016217
+W_dot_cycle_pump_des: 0.10873763557700433
+W_dot_rec_pump_des: 0.6048642457413234
+W_dot_bop_design: 0.0
+W_dot_fixed: 0.13749999999999998
+W_dot_col_tracking_des: 0.101255
+CSP gross-to-net factor: 0.9326 (93.26%)
+Reference operating hours: 4012
+Equivalent net cycle efficiency: 0.2848
+
+Observed gross-to-net factor: 0.9326
+Equivalent gross-to-net percentage: 93.26%
+  beam                     : 4270 positive hours
+  eta_field                : 3142 positive hours
+  is_field_tracking_final  : 3126 positive hours
+  Q_thermal                : 3038 positive hours
+Optimal solution found!
+Objective value: 276,340.37
+NET CHECK: factor=0.932594, eta_gross=0.305342, maximum net-power mismatch=1.53e-13 MW
+[28/92] DONE S028 X=92.725 USD/MWh, factor=0.93259, duration=322.66s
+[29/92] START S029
+CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
+CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
+
+SAM design parasitic loads:
+W_dot_cycle_cooling_des: 1.1550817475016217
+W_dot_cycle_pump_des: 0.10873763557700433
+W_dot_rec_pump_des: 0.6048642457413234
+W_dot_bop_design: 0.0
+W_dot_fixed: 0.13749999999999998
+W_dot_col_tracking_des: 0.101255
+CSP gross-to-net factor: 0.9326 (93.26%)
+Reference operating hours: 4012
+Equivalent net cycle efficiency: 0.2848
+
+Observed gross-to-net factor: 0.9326
+Equivalent gross-to-net percentage: 93.26%
+  beam                     : 4270 positive hours
+  eta_field                : 3142 positive hours
+  is_field_tracking_final  : 3126 positive hours
+  Q_thermal                : 3038 positive hours

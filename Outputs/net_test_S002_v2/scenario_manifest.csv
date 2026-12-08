@@ -1,0 +1,2 @@
+scenario_id,group,family,variant,pv_mwdc,pv_mwac,pv_module,module_model,module_efficiency_stc_pct,panel_area_m2,pv_land_m2,paired_reference_id,comparison_basis,dc_ac_ratio,tracking,csp_mwe,csp_to_pv_ac_ratio,solar_multiple,tes_hours,bess_mwh,bess_mw,heater_mwe
+S002,sensitivity,PV_capacity_at_CSP25,20,20,16.666666666666668,mono,JA Solar JAM72S01-375/PR,19.306410758046912,103592.53333333333,400000.0,,,1.2,single_axis,25,1.5,2.0,8,0,0,0

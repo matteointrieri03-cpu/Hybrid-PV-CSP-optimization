@@ -164,7 +164,7 @@ def main():
         print(f"[{n}/{len(cases)}] START {sid}", flush=True)
         try:
             result = runner.run_scenario(case, test_hours=None,
-                                         finances=True, solver_name="gurobi")
+                                         finances=True, solver_name="gurobi_direct")
             factor = check_net_dispatch(result)
             row = save_case(case, result, base / sid, runner)
             row["seconds"] = round(time.monotonic()-start, 2)

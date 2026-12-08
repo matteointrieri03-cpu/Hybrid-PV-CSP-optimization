@@ -1,0 +1,26 @@
+[1/1] START S002
+CSP JSON: ignored ['is_control_target_elec', 'is_hybrid'] (both zero)
+CSP: annual SolarPILOT + SAM simulation using tmy_29.000_-111.150_2005_2023.epw
+
+SAM design parasitic loads:
+W_dot_cycle_cooling_des: 1.1550817475016217
+W_dot_cycle_pump_des: 0.10873763557700433
+W_dot_rec_pump_des: 0.6048642457413234
+W_dot_bop_design: 0.0
+W_dot_fixed: 0.13749999999999998
+W_dot_col_tracking_des: 0.101255
+CSP gross-to-net factor: 0.9326 (93.26%)
+Reference operating hours: 4012
+Equivalent net cycle efficiency: 0.2848
+
+Observed gross-to-net factor: 0.9326
+Equivalent gross-to-net percentage: 93.26%
+  beam                     : 4270 positive hours
+  eta_field                : 3142 positive hours
+  is_field_tracking_final  : 3126 positive hours
+  Q_thermal                : 3038 positive hours
+Optimal solution found!
+Objective value: 223,220.03
+NET CHECK: factor=0.932594, eta_gross=0.305342, maximum net-power mismatch=2.83e-08 MW
+[1/1] DONE S002 X=103.321 USD/MWh, factor=0.93259, duration=212.63s
+SUCCESS: all 1 cases completed in /afs/kth.se/home/i/n/intrieri/Hybrid-PV-CSP-optimization/Outputs/net_test_S002_direct
