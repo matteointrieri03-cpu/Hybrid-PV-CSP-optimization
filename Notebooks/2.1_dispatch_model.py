@@ -278,6 +278,16 @@ class DispatchModel:
             initialize=float(csp_params["cycle_efficiency_gross"])
         )
 
+        if "csp_gross_to_net_factor" not in csp_params:
+            raise ValueError(
+                "CSP output is missing 'csp_gross_to_net_factor'. "
+                "Compute and return it in 1.2_csp_model.py."
+            )
+
+        m.csp_gross_to_net_factor = pe.Param(
+            initialize=float(csp_params["csp_gross_to_net_factor"])
+)
+
         # creating a time series parameter for receiver thermal power output for each hour
 
         m.receiver_thermal_estimate = pe.Param(
@@ -672,6 +682,7 @@ class DispatchModel:
                     model.csp_export[t] 
                     == model.cycle_thermal_input[t] 
                     * model.csp_cycle_efficiency_gross
+                    * model.csp_gross_to_net_factor
             )
         
         m.csp_export_constraint = pe.Constraint(m.T, rule=CSP_export)

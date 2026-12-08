@@ -142,6 +142,14 @@ def _parameters(model, outputs, csp_cfg, heater_cfg):
         "csp_capacity_mwe": capacity,  # gross, not grid-net
         "csp_cycle_design_mwt": cycle_thermal,
         "cycle_efficiency_gross": gross_eff,
+        # Net electrical correction derived from SAM
+        "csp_gross_to_net_factor": outputs["csp_gross_to_net_factor"],
+        "csp_net_efficiency_approx": (
+            gross_eff * outputs["csp_gross_to_net_factor"]
+        ),
+        "gross_to_net_reference_hours": (
+            outputs["gross_to_net_reference_hours"]
+        ),
         "solar_multiple": solar_multiple,
         "tes_capacity_mwht": tes_capacity,
         "tes_charge_max_mwt": solar_multiple * cycle_thermal + heater_power * heater_eff,
@@ -180,6 +188,72 @@ def run_csp_simulation(csp_cfg, heater_cfg, weather_file, mode="resource"):
     print(f"CSP: annual SolarPILOT + SAM simulation using {epw.name}")
     model.execute()
     outputs = model.Outputs.export()
+
+
+    # Design-point parasitic powers from SAM (MWe)
+    design_outputs = [
+        "W_dot_cycle_cooling_des",
+        "W_dot_cycle_pump_des",
+        "W_dot_rec_pump_des",
+        "W_dot_bop_design",
+        "W_dot_fixed",
+        "W_dot_col_tracking_des",
+    ]
+
+    print("\nSAM design parasitic loads:")
+    for name in design_outputs:
+        print(f"{name}: {outputs.get(name, 'not available')}")
+
+    # Hourly simulated electricity, MWe
+    gross = np.asarray(outputs["P_cycle"], dtype=float)
+    net = np.asarray(outputs["P_out_net"], dtype=float)
+
+    # Diagnose gross-to-net relationship during substantial generation
+    rated = float(csp_cfg["capacity_mwe"])
+    mask = gross >= 0.5 * rated
+
+
+    # Validate SAM electrical outputs
+    if gross.shape != (HOURS,) or net.shape != (HOURS,):
+        raise ValueError("Invalid SAM electrical output dimensions.")
+
+    if not np.isfinite(gross).all() or not np.isfinite(net).all():
+        raise ValueError("SAM electrical outputs contain invalid values.")
+
+    if not np.any(mask):
+        raise ValueError(
+            "No hours above 50% rated gross output. "
+            "Cannot calculate the gross-to-net factor."
+        )
+
+    # Gross-to-net factor weighted by actual gross generation
+    gross_to_net = float(net[mask].sum() / gross[mask].sum())
+
+    if not (0 < gross_to_net <= 1):
+        raise ValueError(
+            f"Invalid gross-to-net factor: {gross_to_net:.4f}"
+        )
+
+    # Save the factor for the dispatch model
+    outputs["csp_gross_to_net_factor"] = gross_to_net
+    outputs["gross_to_net_reference_hours"] = int(mask.sum())
+
+    print(
+        f"CSP gross-to-net factor: {gross_to_net:.4f} "
+        f"({gross_to_net * 100:.2f}%)"
+    )
+    print(f"Reference operating hours: {int(mask.sum())}")
+    print(
+        f"Equivalent net cycle efficiency: "
+        f"{float(model.SystemDesign.design_eff) * gross_to_net:.4f}"
+    )
+
+
+    if mask.any():
+        factor = net[mask].sum() / gross[mask].sum()
+        print(f"\nObserved gross-to-net factor: {factor:.4f}")
+        print(f"Equivalent gross-to-net percentage: {factor*100:.2f}%")
+
 
     heat = np.asarray(outputs.get("Q_thermal", []), dtype=float)
     if (heat.shape != (HOURS,) or not np.isfinite(heat).all()
