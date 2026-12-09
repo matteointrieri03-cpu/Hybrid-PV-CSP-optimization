@@ -1,0 +1,30 @@
+{
+  "scenario_id": "S090",
+  "study_group": "module_comparison",
+  "comparison_family": "mono_vs_poly_S062",
+  "variant": "poly",
+  "pv": {
+    "capacity_mwdc": 61.59978,
+    "dc_ac_ratio": 1.1439959142857143,
+    "tracking_mode": "single_axis",
+    "module_technology": "poly",
+    "module_area_m2": 362573.86666666664,
+    "land_area_m2": 1400000.0
+  },
+  "csp": {
+    "capacity_mwe": 35,
+    "solar_multiple": 2.0,
+    "tes_hours": 12
+  },
+  "bess": {
+    "capacity_mwh": 20,
+    "power_mw": 5.0,
+    "c_rate": 0.25
+  },
+  "electric_heater": {
+    "power_mwe": 5,
+    "efficiency": 0.95
+  },
+  "paired_reference_id": "S062",
+  "comparison_basis": "same_panel_area_and_pv_ac"
+}

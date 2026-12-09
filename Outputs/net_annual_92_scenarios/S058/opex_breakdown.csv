@@ -1,0 +1,14 @@
+item,size,scaling,coeff,cost_usd
+csp_admin,30000.0,pb_gross_kw,1.0,53481.81818181818
+csp_operations_labor,30000.0,pb_gross_kw,0.7,537881.2544573805
+csp_maintenance_labor,30000.0,pb_gross_kw,0.7,115260.26881229584
+csp_sf_maintenance,477262.57936000003,aperture_m2,1.0,103495.05826788922
+csp_subcontracted,147.6110497149271,csp_generation_gwh,0.7,94901.42684653346
+csp_electricity,30000.0,pb_gross_kw,1.0,390272.72727272724
+csp_water,30000.0,pb_gross_kw,1.0,279608.72727272724
+csp_machinery,30000.0,pb_gross_kw,0.7,87085.53643595685
+csp_spare_parts,147.6110497149271,csp_generation_gwh,0.7,554400.8935778885
+bess_fixed,5.0,bess_mw,1.0,34500.0
+bess_variable,5.499434956848858,bess_generation_gwh,1.0,11548.813409382601
+other,0.0,other_size,1.0,0.0
+pv_fixed_om,45600000.0,pv_direct_capex_usd,0.025,1140000.0

@@ -1,0 +1,27 @@
+{
+  "scenario_id": "S091",
+  "study_group": "module_comparison",
+  "comparison_family": "minimum_CSP_25pct_PVac",
+  "variant": "mono",
+  "pv": {
+    "capacity_mwdc": 60.0,
+    "dc_ac_ratio": 1.2,
+    "tracking_mode": "single_axis",
+    "module_technology": "mono"
+  },
+  "csp": {
+    "capacity_mwe": 12.5,
+    "solar_multiple": 2.0,
+    "tes_hours": 8
+  },
+  "bess": {
+    "capacity_mwh": 0,
+    "power_mw": 0,
+    "c_rate": 0
+  },
+  "electric_heater": {
+    "power_mwe": 0,
+    "efficiency": 0.95
+  },
+  "comparison_basis": "same_panel_area_and_pv_ac"
+}

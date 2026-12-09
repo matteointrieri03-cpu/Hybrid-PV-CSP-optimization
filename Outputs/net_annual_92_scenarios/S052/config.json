@@ -1,0 +1,26 @@
+{
+  "scenario_id": "S052",
+  "study_group": "technology_pairs",
+  "comparison_family": "balanced_mid_size",
+  "variant": "bess_only",
+  "pv": {
+    "capacity_mwdc": 50,
+    "dc_ac_ratio": 1.2,
+    "tracking_mode": "single_axis",
+    "module_technology": "mono"
+  },
+  "csp": {
+    "capacity_mwe": 30,
+    "solar_multiple": 2.0,
+    "tes_hours": 8
+  },
+  "bess": {
+    "capacity_mwh": 20,
+    "power_mw": 5.0,
+    "c_rate": 0.25
+  },
+  "electric_heater": {
+    "power_mwe": 0,
+    "efficiency": 0.95
+  }
+}
